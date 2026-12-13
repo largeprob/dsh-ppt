@@ -52,7 +52,7 @@ jobs:
 
       - name: Publish (NativeAOT)
         run: >
-          node src/dsh-plugin/scripts/publish-cli.mjs
+          node scripts/publish-cli.mjs
           --project cli-source/${{ inputs.source_subdir }}/PPTXToHTML.Cli/PPTXToHTML.Cli.csproj
           --rid ${{ matrix.rid }}
 
@@ -60,5 +60,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pptx2html-${{ matrix.rid }}
-          path: src/dsh-plugin/bundled-bin/${{ matrix.rid }}
+          path: bundled-bin/${{ matrix.rid }}
           if-no-files-found: error

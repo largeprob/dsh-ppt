@@ -112,7 +112,7 @@ node scripts/publish-cli.mjs --project <CLI 项目路径> --rid osx-x64 --self-c
 
 1. 打开 DSH 的 **Plugins** 页面；
 2. 选择 **Install from folder / 从文件夹安装**；
-3. 指向 **`src/dsh-plugin`**（包含 `package.json`、`cordis.patch.yml`、`lib/` 的那一层）；
+3. 指向**仓库根目录**（包含 `package.json`、`cordis.patch.yml`、`lib/` 的那一层）；
 4. 安装完成后**重启 DSH**，右侧栏会出现 **DSH-PPT** 标签。
 
 > 仓库里已提交构建产物 `lib/index.js`、`lib/client.js`，因此终端用户安装时**不需要**再执行构建。
@@ -142,7 +142,7 @@ plugin_manager install_bundle  target=github:<owner>/<repo>
 ### 方式三：通过 plugin_manager 安装本地目录
 
 ```text
-plugin_manager install_bundle  target=<仓库绝对路径>\src\dsh-plugin
+plugin_manager install_bundle  target=<仓库绝对路径>
 ```
 
 如果之前装过旧位置，先 `remove_bundle dsh-ppt` 再重新安装。
@@ -150,7 +150,7 @@ plugin_manager install_bundle  target=<仓库绝对路径>\src\dsh-plugin
 ### 方式四：从源码开发
 
 ```powershell
-cd <仓库>/src/dsh-plugin
+cd <仓库>
 npm install
 npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 ```
@@ -264,13 +264,13 @@ npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 README.md            本说明
 docs/images/         说明用截图
 LICENSE
-src/dsh-plugin/      ← DSH 插件本体（Instal from folder 指向这一层）
-├── admin/           面板 UI（React）与从 web 项目移植的完整工作台
-├── src/host         Host 插件：路由、工具、skill provider、store、CLI 调用、导出构建
-├── src/client       Client 插件：右侧栏 guide 标签、正文槽、标题槽
-├── resources        skills（dsh-ppt / screenshot-to-html / tels 参考图）、效果目录、面板素材
-├── bundled-bin      内置 AIO CLI（win-x64）
-└── lib/             构建产物（提交进仓库，安装即用）
+package.json         ← DSH 插件包（仓库根就是插件本体）
+admin/               面板 UI（React）与从 web 项目移植的完整工作台
+src/host             Host 插件：路由、工具、skill provider、store、CLI 调用、导出构建
+src/client           Client 插件：右侧栏 guide 标签、正文槽、标题槽
+resources            skills（dsh-ppt / screenshot-to-html / tels 参考图）、效果目录、面板素材
+bundled-bin          内置 AIO CLI（win-x64 / osx-arm64）
+lib/                 构建产物（提交进仓库，安装即用）
 ```
 
 ```powershell

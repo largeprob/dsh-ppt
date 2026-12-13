@@ -4,28 +4,30 @@
   "description": "DSH-PPT: import PowerPoint decks as templates and drive template-based deck creation from the DSH right sidebar",
   "license": "MIT",
   "type": "module",
-  "main": "./src/dsh-plugin/lib/index.js",
+  "main": "./lib/index.js",
   "exports": {
-    ".": "./src/dsh-plugin/lib/index.js",
-    "./client": "./src/dsh-plugin/lib/client.js",
-    "./locale/*.json": "./src/dsh-plugin/locale/*.json",
-    "./icon": "./src/dsh-plugin/icon.svg",
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
-    "src/dsh-plugin/lib/**",
-    "src/dsh-plugin/cordis.patch.yml",
-    "src/dsh-plugin/bundled-bin/**",
-    "src/dsh-plugin/resources/**",
-    "src/dsh-plugin/locale/**",
-    "src/dsh-plugin/icon.svg",
-    "src/dsh-plugin/AGENTS.md",
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "bundled-bin/**",
+    "resources/skills/**",
+    "resources/dbjson/**",
+    "locale/*.json",
+    "icon.svg",
+    "AGENTS.md",
     "docs/**",
     "README.md"
   ],
   "dsh": {
     "bundle": {
-      "patch": "./src/dsh-plugin/cordis.patch.yml"
+      "patch": "./cordis.patch.yml"
     },
     "client": {
       "platform": "web",
@@ -36,8 +38,19 @@
     }
   },
   "scripts": {
-    "build": "npm --prefix src/dsh-plugin run build",
-    "typecheck": "npm --prefix src/dsh-plugin run typecheck",
-    "check": "npm run typecheck && npm run build"
-  }
+    "build": "node scripts/gen-assets.mjs && tsdown",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run build",
+    "verify:pptx": "node scripts/verify-pptx.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsdown": "^0.22.14",
+    "typescript": "^5.9.3"
+  },
+  "icon": "./icon.svg"
 }
