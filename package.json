@@ -1,0 +1,43 @@
+{
+  "name": "dsh-ppt",
+  "version": "0.1.0",
+  "description": "DSH-PPT: import PowerPoint decks as templates and drive template-based deck creation from the DSH right sidebar",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/dsh-plugin/lib/index.js",
+  "exports": {
+    ".": "./src/dsh-plugin/lib/index.js",
+    "./client": "./src/dsh-plugin/lib/client.js",
+    "./locale/*.json": "./src/dsh-plugin/locale/*.json",
+    "./icon": "./src/dsh-plugin/icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/dsh-plugin/lib/**",
+    "src/dsh-plugin/cordis.patch.yml",
+    "src/dsh-plugin/bundled-bin/**",
+    "src/dsh-plugin/resources/**",
+    "src/dsh-plugin/locale/**",
+    "src/dsh-plugin/icon.svg",
+    "src/dsh-plugin/AGENTS.md",
+    "docs/**",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./src/dsh-plugin/cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-session"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "npm --prefix src/dsh-plugin run build",
+    "typecheck": "npm --prefix src/dsh-plugin run typecheck",
+    "check": "npm run typecheck && npm run build"
+  }
+}

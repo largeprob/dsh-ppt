@@ -65,9 +65,29 @@
 
 > 仓库里已提交构建产物 `lib/index.js`、`lib/client.js`，因此终端用户安装时**不需要**再执行构建。
 
-### 方式二：通过 plugin_manager 安装
+### 方式二：从 Git / GitHub 安装
 
-在 DSH 会话里让 agent 执行：
+仓库根目录已提供分发清单 `package.json`（`main` / `exports` / `dsh` 都指向 `src/dsh-plugin`），因此可以直接填 Git 地址安装：
+
+```text
+https://github.com/<owner>/<repo>
+# 或
+github:<owner>/<repo>
+```
+
+也可以让 agent 执行：
+
+```text
+plugin_manager install_bundle  target=github:<owner>/<repo>
+```
+
+注意：
+
+- Git 安装只会读取**仓库根**的 `package.json`，不会执行构建。所以 `src/dsh-plugin/lib/`（`index.js`、`client.js`）必须提交进仓库——本仓库已经提交。
+- 想让 DSH 的「检查更新 / 更新」可用，spec 要固定到 **40 位完整 commit**：`github:<owner>/<repo>#<full-commit>`；分支、tag 可以安装，但不会被识别为可更新。
+- 安装后重启 DSH。
+
+### 方式三：通过 plugin_manager 安装本地目录
 
 ```text
 plugin_manager install_bundle  target=<仓库绝对路径>\src\dsh-plugin
@@ -75,7 +95,7 @@ plugin_manager install_bundle  target=<仓库绝对路径>\src\dsh-plugin
 
 如果之前装过旧位置，先 `remove_bundle dsh-ppt` 再重新安装。
 
-### 方式三：从源码开发
+### 方式四：从源码开发
 
 ```powershell
 cd <仓库>/src/dsh-plugin
@@ -83,7 +103,7 @@ npm install
 npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 ```
 
-构建后同样用方式一/二安装；改完代码重新 `npm run build` 并重启 DSH。
+构建后同样用方式一/三安装；改完代码重新 `npm run build` 并重启 DSH。根目录的 `npm run build` 会转发到 `src/dsh-plugin`。
 
 ---
 
@@ -206,6 +226,7 @@ cd src/dsh-plugin
 npm run typecheck   # tsc --noEmit
 npm run build       # gen-assets + tsdown
 ```
+> 根目录的 `package.json` 是**分发清单**（`main` / `exports` / `dsh.bundle.patch` 全部指向 `src/dsh-plugin`），供 Git 安装和 npm 发布使用；`src/dsh-plugin/package.json` 是实际构建与本地安装用的清单。改版本号时两处要同步。
 
 ---
 
