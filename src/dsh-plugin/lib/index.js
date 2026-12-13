@@ -1,16 +1,51 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 // src/host/cli.ts
+/**
+* .NET runtime identifier for this host.
+*
+* `process.platform` says `darwin`, while .NET publishes macOS binaries under `osx-*`; the bundled
+* directories follow the .NET RID so one name works everywhere.
+*/
+function hostRid() {
+	if (process.platform === "win32") return process.arch === "arm64" ? "win-arm64" : "win-x64";
+	if (process.platform === "darwin") return `osx-${process.arch === "arm64" ? "arm64" : "x64"}`;
+	return `${process.platform}-${process.arch}`;
+}
+/** macOS Gatekeeper keeps a downloaded binary's quarantine flag; strip it when Node can. */
+function unblock(binary) {
+	if (process.platform !== "darwin") return;
+	try {
+		spawn("xattr", [
+			"-d",
+			"com.apple.quarantine",
+			binary
+		], {
+			stdio: "ignore",
+			detached: true
+		}).unref();
+	} catch {}
+}
 /** Absolute path of the compiled CLI: explicit setting, bundled binary, then PATH. */
 function resolveCli(configured) {
 	if (configured && configured.trim() !== "") return configured.trim();
+	const env = process.env.DSH_PPT_CLI;
+	if (env && env.trim() !== "" && existsSync(env.trim())) return env.trim();
 	const here = dirname(fileURLToPath(import.meta.url));
-	const platform = process.platform === "win32" ? "win-x64" : `${process.platform}-${process.arch}`;
+	const rid = hostRid();
 	const exe = process.platform === "win32" ? "pptx2html.exe" : "pptx2html";
-	return [join(here, "..", "bundled-bin", platform, exe), join(here, "..", "..", "bundled-bin", platform, exe)].find((candidate) => existsSync(candidate)) ?? null;
+	const found = [join(here, "..", "bundled-bin", rid, exe), join(here, "..", "..", "bundled-bin", rid, exe)].find((candidate) => existsSync(candidate));
+	if (!found) return null;
+	if (process.platform !== "win32") {
+		try {
+			if ((statSync(found).mode & 73) === 0) chmodSync(found, 493);
+		} catch {}
+		unblock(found);
+	}
+	return found;
 }
 /** Runs one CLI command and returns its JSON payload (the CLI is always called with `--json`). */
 function runCli(binary, args, cwd, timeoutMs = 6e5) {

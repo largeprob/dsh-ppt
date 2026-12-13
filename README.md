@@ -53,8 +53,60 @@
 ### 前置条件
 
 - DSH 0.2.x（需要 `ctx.sidebarRightTabs`、客户端模块与 slots 能力）。
-- 默认自带 **Windows x64** 的 `pptx2html` 命令行（`bundled-bin/win-x64/`）。
-- macOS / Linux：需要自行准备 `pptx2html`，然后在插件 **设置 → 转换命令** 里填写可执行文件路径（`cliPath`）。
+- 原生 CLI `pptx2html` 按 .NET RID 放在 `bundled-bin/<rid>/`，插件按当前系统自动选择：
+  `win-x64`（已内置）、`osx-arm64`、`osx-x64`、`linux-x64`。
+- 找不到对应平台的二进制时，可以在 **设置 → 转换命令** 里填 `cliPath`，或设置环境变量 `DSH_PPT_CLI` 指向任意 `pptx2html`。
+
+#### macOS 用户怎么用
+
+目前仓库内置了两种平台的 CLI：
+
+| 平台 | 目录 | 形态 | 大小 |
+|---|---|---|---|
+| Windows x64 | `bundled-bin/win-x64/` | NativeAOT | ~8.6 MB |
+| macOS Apple Silicon | `bundled-bin/osx-arm64/` | 自包含单文件（非 AOT） | ~81 MB |
+
+macOS arm64 目录里同时带了 `data/design` 与 `profiles/fonts`，插件会按系统自动选用，无需额外配置。
+
+> 说明：.NET NativeAOT **不支持跨操作系统编译**——在 Windows 上发布 `osx-arm64` 会直接报
+> `Cross-OS native compilation is not supported`。因此 macOS 的 AOT 二进制必须在 macOS 上构建；
+> 仓库里的 `osx-arm64` 是用自包含（self-contained single-file）方式跨平台产出的，功能一致、体积更大。
+> 首次运行若被 Gatekeeper 拦下，在终端执行一次即可：
+>
+> ```bash
+> chmod +x bundled-bin/osx-arm64/pptx2html
+> xattr -d com.apple.quarantine bundled-bin/osx-arm64/pptx2html   # 从浏览器下载过才需要
+> codesign --force --sign - bundled-bin/osx-arm64/pptx2html        # Apple Silicon 拒绝未签名时
+> ```
+
+#### 在 macOS 上构建 NativeAOT（更小，推荐发布用）
+
+1. 安装 .NET 11 SDK 与 Xcode Command Line Tools（`xcode-select --install`）；
+2. 用插件的构建脚本发布：
+
+   ```bash
+   node scripts/publish-cli.mjs \
+     --project /path/to/ppt-to-ppt/src/PPTXToHTML.Cli/PPTXToHTML.Cli.csproj \
+     --rid osx-arm64          # Apple Silicon；Intel 用 osx-x64
+   ```
+
+   脚本执行 `dotnet publish -p:PublishAot=true`、复制 `data/design` 与 `profiles/fonts`、
+   `chmod +x`，并在 macOS 上自动做 ad-hoc 签名。
+
+3. 把生成的 `bundled-bin/osx-arm64/`（或 `osx-x64/`）提交进仓库即可。
+
+也可以在任意系统上做**自包含**跨平台构建（同一份二进制，非 AOT）：
+
+```bash
+node scripts/publish-cli.mjs --project <CLI 项目路径> --rid osx-x64 --self-contained
+```
+
+仓库内提供了 GitHub Actions 工作流 `.github/workflows/build-cli.yml`：在 Actions 里手动触发，
+填入 .NET 源码仓库、分支和 `PPTXToHTML.Cli` 所在目录，会同时产出 `osx-arm64`、`osx-x64` 和
+`win-x64` 三个 artifact，下载后放进 `bundled-bin/` 即可。
+
+> 临时方案：macOS 上也可以直接 `dotnet publish` 一个 `pptx2html`，然后在插件设置里把它填到
+> **转换命令**（`cliPath`），或设置环境变量 `DSH_PPT_CLI`，无需改动仓库。
 
 ### 方式一：从本地目录安装（最简单）
 
@@ -196,7 +248,7 @@ npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 
 ## 平台与已知限制
 
-- 内置 CLI 仅有 **Windows x64**；macOS / Linux 需自备 CLI 并配置 `cliPath`。
+- 仓库内置 **Windows x64（NativeAOT）** 与 **macOS arm64（自包含）** 两个 CLI；Intel Mac 与 Linux 需按上面的方式构建后放进 `bundled-bin/<rid>/`，或直接配置 `cliPath` / `DSH_PPT_CLI`。
 - 模板导出是「克隆 `source.pptx` + 替换文字/图片」：不新增母版里没有的形状、不回写动画，长文本可能溢出（以 `warnings` 返回）。
 - 自由模式导出由 deck JSON 构建：支持文字、纯色形状、图片、纯色背景；渐变/阴影/特效会退化或忽略。
 - 面板不会自动刷新外部文件改动：改完内容后重新进入创作或刷新标签页查看最新状态。

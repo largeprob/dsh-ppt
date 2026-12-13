@@ -1,0 +1,64 @@
+name: Build native CLI (macOS / Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_repository:
+        description: "Repository that contains the .NET CLI (owner/repo)"
+        required: true
+      source_ref:
+        description: "Branch, tag or commit of the source repository"
+        required: false
+        default: "main"
+      source_subdir:
+        description: "Directory inside that repository that contains PPTXToHTML.Cli"
+        required: false
+        default: "src"
+      source_token:
+        description: "Token for a private source repository (leave empty for public repos)"
+        required: false
+
+jobs:
+  build:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            os: macos-14
+          - rid: osx-x64
+            os: macos-13
+          - rid: win-x64
+            os: windows-latest
+
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+
+      - name: Check out the CLI source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repository }}
+          ref: ${{ inputs.source_ref }}
+          path: cli-source
+          token: ${{ inputs.source_token || github.token }}
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Publish (NativeAOT)
+        run: >
+          node src/dsh-plugin/scripts/publish-cli.mjs
+          --project cli-source/${{ inputs.source_subdir }}/PPTXToHTML.Cli/PPTXToHTML.Cli.csproj
+          --rid ${{ matrix.rid }}
+
+      - name: Upload bundled binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: pptx2html-${{ matrix.rid }}
+          path: src/dsh-plugin/bundled-bin/${{ matrix.rid }}
+          if-no-files-found: error

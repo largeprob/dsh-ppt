@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { chmodSync, existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -11,17 +11,54 @@ export interface CliResult {
   code: number;
 }
 
+/**
+ * .NET runtime identifier for this host.
+ *
+ * `process.platform` says `darwin`, while .NET publishes macOS binaries under `osx-*`; the bundled
+ * directories follow the .NET RID so one name works everywhere.
+ */
+export function hostRid(): string {
+  if (process.platform === "win32") return process.arch === "arm64" ? "win-arm64" : "win-x64";
+  if (process.platform === "darwin") return `osx-${process.arch === "arm64" ? "arm64" : "x64"}`;
+  return `${process.platform}-${process.arch}`;
+}
+
+/** macOS Gatekeeper keeps a downloaded binary's quarantine flag; strip it when Node can. */
+function unblock(binary: string): void {
+  if (process.platform !== "darwin") return;
+  try {
+    spawn("xattr", ["-d", "com.apple.quarantine", binary], { stdio: "ignore", detached: true }).unref();
+  } catch {
+    // xattr is optional; an unquarantined binary needs it not
+  }
+}
+
 /** Absolute path of the compiled CLI: explicit setting, bundled binary, then PATH. */
 export function resolveCli(configured?: string): string | null {
   if (configured && configured.trim() !== "") return configured.trim();
+  const env = process.env.DSH_PPT_CLI;
+  if (env && env.trim() !== "" && existsSync(env.trim())) return env.trim();
+
   const here = dirname(fileURLToPath(import.meta.url));
-  const platform = process.platform === "win32" ? "win-x64" : `${process.platform}-${process.arch}`;
+  const rid = hostRid();
   const exe = process.platform === "win32" ? "pptx2html.exe" : "pptx2html";
   const candidates = [
-    join(here, "..", "bundled-bin", platform, exe),
-    join(here, "..", "..", "bundled-bin", platform, exe),
+    join(here, "..", "bundled-bin", rid, exe),
+    join(here, "..", "..", "bundled-bin", rid, exe),
   ];
-  return candidates.find((candidate) => existsSync(candidate)) ?? null;
+  const found = candidates.find((candidate) => existsSync(candidate));
+  if (!found) return null;
+
+  // npm tarballs and git checkouts do not always preserve the executable bit.
+  if (process.platform !== "win32") {
+    try {
+      if ((statSync(found).mode & 0o111) === 0) chmodSync(found, 0o755);
+    } catch {
+      // read-only installation: spawn will report EACCES with its own message
+    }
+    unblock(found);
+  }
+  return found;
 }
 
 /** Runs one CLI command and returns its JSON payload (the CLI is always called with `--json`). */
