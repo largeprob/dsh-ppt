@@ -60,6 +60,8 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 模板卡片展示真实元数据（名称/页数/体积/更新时间/是否含母版），点击卡片进入 `TemplateWorkspace`（返回、页列表缩略图、大图预览、使用此模板、删除）。「我的创作」卡片同样可点开工作台：`DeckWorkspace kind="creation"`，工作台 api/media 会带 `&kind=creation`，Host 路由据此读 `creations/<id>/deck`。
 - 「我的创作 → 立即创建」与模板卡片「→ 使用此模板」都用宿主注入的标准 prop `inputActions` 往对话框写 skill 指令（优先 `captureInsertion()+insertText()`，否则 `setDraft()`）：前者 `/dsh-ppt 帮我创建PPT`，后者 `/dsh-ppt 使用此模板来创建 PPT` + `模板 ID：<id>`；取不到 `inputActions` 时退化为提示用户手动输入。slot body 必须把该 prop 透传给 `AdminApp`。
 - 工作台放映：Presenter 用页级 timeline 步进机（withSlide 自动、onClick/withPrevious/afterPrevious 逐步），←/→ 可回退并重播；**隐藏步不能提前挂动画类**，否则 click 触发时动画已播完（SlideView/ElementView 只在 hidden=false 时挂 el-anim）。
+- 自由模式导出（src/host/pptx-build.ts）必须满足 PowerPoint 的包形状，否则 OpenXmlValidator 0 错也会弹修复框：[Content_Types].xml 必须是 ZIP 第一个条目、所有条目用 DEFLATE、每页都要有指向 slideLayout1.xml 的 rels、presProps/viewProps/tableStyles/docProps(core+app) 齐全、presentation 里有 theme/presProps/viewProps/tableStyles 关系与 p:defaultTextStyle。改完导出一份真实 deck 后跑 
+pm run verify:pptx -- <file>；不要用 store 方式打包。
 - 导出有两条管线：有 `source.pptx` 时走 CLI 克隆回填；没有母版（自由模式）时走 `src/host/pptx-build.ts` 从 deck JSON 直接构建原生 pptx（文字/纯色形状/图片/纯色背景；渐变与特效退化为纯色并返回 warnings）。两条都在 `/export` 与 `dsh_ppt_export` 里。
 - 读 deck/meta 的 JSON 时要剥掉 UTF-8 BOM（PowerShell 写出的文件可能带 BOM）。
 - skill 明确禁止任何 PowerPoint/WPS/Keynote 自动化：所有修改只落在 `slides/*.json`，.pptx 只由导出生成。

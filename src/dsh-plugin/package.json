@@ -38,7 +38,8 @@
   "scripts": {
     "build": "node scripts/gen-assets.mjs && tsdown",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run build"
+    "check": "npm run typecheck && npm run build",
+    "verify:pptx": "node scripts/verify-pptx.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
