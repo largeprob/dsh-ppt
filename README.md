@@ -1,0 +1,214 @@
+# DSH-PPT
+
+把资料变成**可以直接演示的 PPT**：在 DSH 右侧栏里导入模板、创建创作、在完整工作台里编辑与放映，由内置 skill 驱动 AI 填内容，最后按需导出原生 `.pptx`。
+
+> 当前版本 `0.1.0`；宿主需要支持 `ctx.sidebarRightTabs` 与客户端 bundle 的 DSH（0.2.x 系）。
+
+---
+
+## 理念：从确定性出发
+
+我们不想每次都“让 AI 从零生成一份 PPT”，而是把 PPT 当成**可复用的结构 + 可替换的内容**：
+
+- **确定性优先**：版式、母版、组件、动画都由模板固定下来，AI 只改动可替换的事实内容；每次产出的版式、字号、间距、品牌元素都是确定的，不随模型发挥而漂移。
+- **资料直接变成成品**：把收集到的文档、数据、图表整理进既有版式，而不是重新设计一遍页面。
+- **不重复造轮子**：同一个模板可以反复产出不同主题的 PPT；改内容不需要重做设计。
+- **低成本、快速解决问题**：导入一次模板，之后每次创作只需要填内容、确认、导出；把时间花在“讲清楚”而不是“排版”。
+
+一句话：**用确定的结构承载变化的内容，低成本地、稳定地得到可演示的 PPT。**
+
+---
+
+## 功能
+
+- **模板导入**：上传 `.pptx`（支持多选批量）自动解析为模板包：页结构 JSON、字段文档、装饰素材、`source.pptx` 母版。
+- **我的模板**：真实封面、页数、体积、更新时间、是否含母版；点击进入模板工作台。
+- **我的创作**：从模板或自由设计创建；卡片展示真实封面与元数据，点击进入创作工作台。
+- **完整工作台**：页面缩略图栏、真实画布、选中/拖动/缩放、文字就地编辑、Inspector、Ribbon（文件/开始/插入/动画/观感/切换）、预览播放与放映（入场动画、转场、逐步触发与重播）。
+- **Skill 驱动**：内置 `dsh-ppt` skill，提供「套模板」与「自由设计」两条工作流；自由设计可调用内置 `screenshot-to-html` skill 先出 HTML 视觉稿，再翻译成 deck JSON。
+- **按需导出**：模板创作克隆 `source.pptx` 回填文字/图片；自由创作从 deck JSON 直接构建原生 `.pptx`。
+
+---
+
+## 界面预览
+
+### 工作台
+
+页面列表、真实画布与放映控制；左侧缩略图与右侧画布一一对应，支持预览与逐页编辑。
+
+![工作台](docs/images/workspace.png)
+
+### 模板库
+
+卡片展示真实首页封面、页数、体积与「是否含母版」，支持批量导入与搜索。
+
+![模板库（网格）](docs/images/templates-grid.png)
+
+![模板库（列表）](docs/images/templates-list.png)
+
+---
+
+## 安装
+
+### 前置条件
+
+- DSH 0.2.x（需要 `ctx.sidebarRightTabs`、客户端模块与 slots 能力）。
+- 默认自带 **Windows x64** 的 `pptx2html` 命令行（`bundled-bin/win-x64/`）。
+- macOS / Linux：需要自行准备 `pptx2html`，然后在插件 **设置 → 转换命令** 里填写可执行文件路径（`cliPath`）。
+
+### 方式一：从本地目录安装（最简单）
+
+1. 打开 DSH 的 **Plugins** 页面；
+2. 选择 **Install from folder / 从文件夹安装**；
+3. 指向 **`src/dsh-plugin`**（包含 `package.json`、`cordis.patch.yml`、`lib/` 的那一层）；
+4. 安装完成后**重启 DSH**，右侧栏会出现 **DSH-PPT** 标签。
+
+> 仓库里已提交构建产物 `lib/index.js`、`lib/client.js`，因此终端用户安装时**不需要**再执行构建。
+
+### 方式二：通过 plugin_manager 安装
+
+在 DSH 会话里让 agent 执行：
+
+```text
+plugin_manager install_bundle  target=<仓库绝对路径>\src\dsh-plugin
+```
+
+如果之前装过旧位置，先 `remove_bundle dsh-ppt` 再重新安装。
+
+### 方式三：从源码开发
+
+```powershell
+cd <仓库>/src/dsh-plugin
+npm install
+npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
+```
+
+构建后同样用方式一/二安装；改完代码重新 `npm run build` 并重启 DSH。
+
+---
+
+## 快速开始
+
+1. **导入模板**：我的模板 → 导入模板 → 选择一个或多个 `.pptx`；
+2. **创建创作**：
+   - 套模板：选中模板 →「使用此模板」（见下方「从模板创建」）；
+   - 根据示例图片：在对话框附加参考图，发送 `/dsh-ppt 从示例图片创建新的PPT模板与样式`（见下方「从示例图片创建」）；
+   - 从 0 创建：我的创作 →「立即创建」（见下方截图）；
+3. **在工作台确认**：点击创作卡片进入工作台，用「预览播放 / 放映」检查动画与转场；
+4. **按需导出**：需要文件时在创作菜单里「导出 PPTX」。工作完成的标准是「我的创作」里能看到、工作台能打开；默认不强制导出。
+
+### 从模板创建（推荐）
+
+在「我的模板」里选中一个模板，点 **→ 使用此模板**，插件同样会把指令写进对话框，并带上模板 ID：
+
+![从模板创建：对话框自动填入 /dsh-ppt 使用此模板来创建 PPT + 模板 ID](docs/images/create-from-template.png)
+
+发送后：
+
+1. `dsh-ppt` skill 读取插件目录里该模板的元信息（`meta.json`、`structure.json`、`design/*.md`），确认版式与页数；
+2. 用 `dsh_ppt_create` 基于模板建一个创作，只在这个副本上改内容；
+3. 把资料整理成 fact 内容替换进母版已有的文字/图片槽位（design 装饰块保留）；
+4. 你在右侧面板点开这个创作，在工作台里预览、放映、微调；
+5. 需要文件时再导出 `.pptx`——导出会克隆模板自带的 `source.pptx`，保留母版、版式与装饰。
+
+> 页面数量按你的实际需求来：模板页多了就删、少了就复制同类页，不会强行输出模板的全部页。
+
+### 从示例图片创建
+
+在对话框里**附上一张参考图**（设计稿、截图、别人家的 PPT 页面都可以），再让它按这张图创建模板与样式：
+
+![从示例图片创建：附参考图 + /dsh-ppt 从示例图片创建新的PPT模板与样式](docs/images/create-from-image.png)
+
+发送后：
+
+1. `dsh-ppt` skill 先分析图片：版式骨架、配色、字体层级、装饰母题与「质感」；
+2. 用 `screenshot-to-html` 把这张图复刻/融合成 1920×1080 的 HTML 版式（要求保留标题位、正文位、图片位、图表位等槽位）；
+3. 把版式翻译成 deck JSON，写入「我的创作」，可以当作新模板反复使用；
+4. 你在右侧面板点开创作，在工作台里替换成自己的内容、预览与放映；
+5. 需要文件时再导出 `.pptx`。
+
+> 图片只作为**版式与质感的参考**，内容仍然由你提供；如果只是想微调现有模板，用「使用此模板」更快。
+
+### 从 0 创建（不套模板）
+
+「我的创作」页点 **立即创建**，插件会把 skill 指令直接写进对话框：
+
+![从 0 创建：对话框自动填入 /dsh-ppt 帮我创建PPT](docs/images/create-from-zero.png)
+
+发送后：
+
+1. `dsh-ppt` skill 进入**自由设计模式**：先用内置的 `screenshot-to-html` 按你的主题设计 1920×1080 的 HTML 版式，再从 `tels/` 参考图里取版式与「质感」；
+2. 版式确定后，它把设计翻译成 deck JSON，写入 `我的创作`；
+3. 你在右侧面板点开这个创作，在工作台里预览、放映、微调；
+4. 需要文件时再导出 `.pptx`。
+
+> 想套用已有版式时，用「我的模板 → 使用此模板」即可走模板模式，不必从 0 开始。
+
+---
+
+## 数据与目录
+
+默认都落在当前会话工作区之下：
+
+```
+<workspace>/dsh-ppt-out/
+├── templates/<id>/          # 模板包：structure.json + slides/ + design/ + assets/design/ + source.pptx
+└── creations/<id>/          # 创作：deck/ + materials/ + design/ + meta.json
+```
+
+- 目录位置可在 **设置 → 存储目录** 修改；解析后的真实路径会缓存在 `<workspace>/.dsh-ppt/dirs.json`，skill 与工具都从这里读取，不写死路径。
+- 模板目录只读；所有修改都发生在创作的 `deck/` 里。
+
+---
+
+## Skill
+
+本插件内置两个 skill（安装后自动注册）：
+
+| Skill | 用途 |
+|---|---|
+| `dsh-ppt` | PPT 创作总入口：A 自由设计（`screenshot-to-html` 出稿 → deck JSON）、B 套模板（读模板元信息 → 建创作 → 改 slides → 按需导出） |
+| `screenshot-to-html` | 把截图/设计稿复刻为高保真 HTML，自由模式用它先产出版式 |
+
+约束：**只修改 deck JSON，不打开/自动化 PowerPoint**；`.pptx` 只由导出流程生成。
+
+---
+
+## 平台与已知限制
+
+- 内置 CLI 仅有 **Windows x64**；macOS / Linux 需自备 CLI 并配置 `cliPath`。
+- 模板导出是「克隆 `source.pptx` + 替换文字/图片」：不新增母版里没有的形状、不回写动画，长文本可能溢出（以 `warnings` 返回）。
+- 自由模式导出由 deck JSON 构建：支持文字、纯色形状、图片、纯色背景；渐变/阴影/特效会退化或忽略。
+- 面板不会自动刷新外部文件改动：改完内容后重新进入创作或刷新标签页查看最新状态。
+- 「检查更新」按钮比较本地版本与 `github.com/largeprob/dsh-ppt` 的 Release；仓库地址或发布方式不同则不会提示。
+
+---
+
+## 开发
+
+仓库只保留「项目层」文件，插件本体在 `src/dsh-plugin`：
+
+```
+README.md            本说明
+docs/images/         说明用截图
+LICENSE
+src/dsh-plugin/      ← DSH 插件本体（Instal from folder 指向这一层）
+├── admin/           面板 UI（React）与从 web 项目移植的完整工作台
+├── src/host         Host 插件：路由、工具、skill provider、store、CLI 调用、导出构建
+├── src/client       Client 插件：右侧栏 guide 标签、正文槽、标题槽
+├── resources        skills（dsh-ppt / screenshot-to-html / tels 参考图）、效果目录、面板素材
+├── bundled-bin      内置 AIO CLI（win-x64）
+└── lib/             构建产物（提交进仓库，安装即用）
+```
+
+```powershell
+cd src/dsh-plugin
+npm run typecheck   # tsc --noEmit
+npm run build       # gen-assets + tsdown
+```
+
+---
+
+## License
+
+MIT

@@ -1,0 +1,218 @@
+/* Intro overlay (ported 1:1 from the reference dashboard's 进场动画). */
+  /* ================= intro animation ================= */
+    .dsh-ppt-intro{
+    position:absolute;inset:0;z-index:200;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(1100px 760px at 50% -4%, #1b2a6e 0%, rgba(27,42,110,0) 62%),
+      radial-gradient(880px 620px at 88% 92%, #2a1a5e 0%, rgba(42,26,94,0) 58%),
+      radial-gradient(760px 520px at 6% 14%, #12275f 0%, rgba(18,39,95,0) 60%),
+      linear-gradient(180deg,#050718 0%,#0a1130 40%,#0d0f2e 70%,#140a2e 100%);
+    transition:opacity .75s ease,transform .75s ease;
+    font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  }
+  .dsh-ppt-intro.is-out{opacity:0;transform:scale(1.05);pointer-events:none}
+  .dsh-ppt-intro::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(118% 76% at 50% 44%,transparent 38%,rgba(2,4,14,.72) 100%);
+  }
+  .dsh-ppt-intro .orb{position:absolute;border-radius:50%;will-change:transform}
+  .dsh-ppt-intro .orb::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.92),rgba(255,255,255,.16) 26%,rgba(120,160,255,.32) 58%,rgba(60,90,220,.05) 76%);
+    box-shadow:inset -14px -18px 34px rgba(20,40,120,.55),inset 10px 8px 22px rgba(255,255,255,.3);
+  }
+  .dsh-ppt-intro .o1{width:84px;height:84px;left:11%;top:24%;animation:orbFloat 9s ease-in-out infinite}
+  .dsh-ppt-intro .o2{width:50px;height:50px;right:13%;top:32%;opacity:.85;animation:orbFloat 7.5s ease-in-out infinite reverse}
+  .dsh-ppt-intro .o3{width:28px;height:28px;left:21%;bottom:20%;opacity:.7;animation:orbFloat 6s ease-in-out infinite}
+
+  /* ---- atmosphere / depth ---- */
+  .dsh-ppt-intro .nebula{
+    position:absolute;inset:-12%;pointer-events:none;opacity:.62;
+    background:
+      radial-gradient(44% 36% at 20% 30%, rgba(74,102,226,.30), rgba(74,102,226,.06) 54%, rgba(74,102,226,0) 76%),
+      radial-gradient(38% 32% at 80% 22%, rgba(128,74,222,.24), rgba(128,74,222,.05) 56%, rgba(128,74,222,0) 78%),
+      radial-gradient(54% 42% at 64% 84%, rgba(52,132,214,.20), rgba(52,132,214,.04) 56%, rgba(52,132,214,0) 78%),
+      radial-gradient(42% 30% at 44% 58%, rgba(96,86,220,.14), rgba(96,86,220,0) 74%);
+    animation:nebulaDrift 36s ease-in-out infinite alternate;
+  }
+  @keyframes nebulaDrift{
+    from{transform:translate3d(-1.6%,1.2%,0) scale(1.02)}
+    to{transform:translate3d(1.6%,-1.2%,0) scale(1.07)}
+  }
+
+  .dsh-ppt-intro .bokeh-fg{position:absolute;inset:0;pointer-events:none}
+  .dsh-ppt-intro .bokeh-fg i{
+    position:absolute;display:block;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.55) 0%, rgba(214,228,255,.22) 46%, rgba(196,214,255,.08) 62%, rgba(196,214,255,0) 76%);
+    animation:fgFloat var(--fd,16s) ease-in-out infinite alternate;
+  }
+  @keyframes fgFloat{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(16px,-30px,0)}
+  }
+
+  .dsh-ppt-intro .mist{
+    position:absolute;left:-12%;right:-12%;bottom:-8%;height:44%;pointer-events:none;
+    background:
+      radial-gradient(60% 100% at 24% 100%, rgba(120,150,235,.14), rgba(120,150,235,0) 72%),
+      radial-gradient(56% 100% at 74% 100%, rgba(104,138,226,.12), rgba(104,138,226,0) 72%),
+      linear-gradient(180deg, rgba(104,138,226,0) 0%, rgba(104,138,226,.06) 46%, rgba(132,162,240,.14) 100%);
+    opacity:.9;animation:mistDrift 20s ease-in-out infinite alternate;
+  }
+  @keyframes mistDrift{from{transform:translateY(0)}to{transform:translateY(-22px)}}
+
+  /* ---- starfield ---- */
+  .dsh-ppt-intro .stars{position:absolute;inset:0;pointer-events:none;overflow:hidden;
+    animation:starsDrift 26s ease-in-out infinite alternate}
+  .dsh-ppt-intro .stars i{
+    position:absolute;display:block;border-radius:50%;background:#EAF1FF;
+    animation:twinkle var(--tw,5s) ease-in-out infinite;
+    animation-delay:var(--td,0s);
+  }
+  .dsh-ppt-intro .stars i.spark::before,
+  .dsh-ppt-intro .stars i.spark::after{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    background:linear-gradient(90deg,rgba(214,232,255,0),rgba(226,238,255,.85),rgba(214,232,255,0));
+    animation:sparkTwinkle var(--tw,5s) ease-in-out infinite;
+    animation-delay:var(--td,0s);
+  }
+  .dsh-ppt-intro .stars i.spark::before{width:16px;height:1px}
+  .dsh-ppt-intro .stars i.spark::after{
+    width:1px;height:16px;
+    background:linear-gradient(180deg,rgba(214,232,255,0),rgba(226,238,255,.85),rgba(214,232,255,0));
+  }
+  @keyframes sparkTwinkle{0%,100%{opacity:.55}50%{opacity:.85}}
+
+  .dsh-ppt-intro .stars i.mote{
+    background:radial-gradient(circle at 40% 38%,rgba(255,255,255,.95),rgba(160,195,255,.28) 58%,rgba(160,195,255,0) 74%);
+    animation:rise var(--rd,9s) linear infinite;
+    animation-delay:var(--td,0s);
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:var(--o,.65);transform:scale(1)}
+    50%{opacity:calc(var(--o,.65) * .2);transform:scale(.72)}
+  }
+  @keyframes starsDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-12px,-22px,0)}}
+
+
+  /* ---- comet ---- */
+  .dsh-ppt-intro .comet{
+    position:absolute;left:58%;top:16%;width:112px;height:1.3px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(206,224,255,.62));
+    transform-origin:100% 50%;opacity:0;animation:comet 1.5s ease-out .3s both;
+  }
+  .dsh-ppt-intro .comet::after{
+    content:"";position:absolute;right:-2px;top:-1.3px;width:3.6px;height:3.6px;border-radius:50%;
+    background:#fff;box-shadow:0 0 8px 2px rgba(178,206,255,.45);
+  }
+  @keyframes comet{
+    0%{opacity:0;transform:translate(60px,-28px) rotate(29deg) scaleX(.3)}
+    18%{opacity:.8}
+    64%{opacity:.35}
+    100%{opacity:0;transform:translate(-240px,132px) rotate(29deg) scaleX(1.05)}
+  }
+
+  /* ---- film grain ---- */
+  .dsh-ppt-intro .grain{
+    position:absolute;inset:0;pointer-events:none;opacity:.075;mix-blend-mode:soft-light;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:180px 180px;
+  }
+
+  .dsh-ppt-intro .scene{position:relative;width:min(1180px,96vw);height:min(660px,80vh)}
+  .dsh-ppt-intro:not(.go) .breach-wrap,
+  .dsh-ppt-intro:not(.go) .copy,
+  .dsh-ppt-intro:not(.go) .copy p,
+  .dsh-ppt-intro:not(.go) .skip{animation-play-state:paused}
+  .dsh-ppt-intro .breach-wrap{
+    position:absolute;left:50%;bottom:46%;transform:translateX(-50%);
+    width:min(780px,62vw);aspect-ratio:192/108;
+    animation:breachIn 2.3s ease .1s both;
+    pointer-events:none;
+  }
+  .dsh-ppt-intro .breach{width:100%;height:100%;display:block}
+  @keyframes breachIn{
+    0%{opacity:0;transform:translateX(-50%) translateY(16px) scale(.97)}
+    14%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+    86%{opacity:1}
+    100%{opacity:0;transform:translateX(-50%) translateY(-10px) scale(1.03)}
+  }
+
+  .dsh-ppt-intro .copy{
+    position:absolute;left:0;right:0;top:36%;text-align:center;
+    opacity:0;transform:translateY(18px);
+    animation:copyIn 1s cubic-bezier(.2,.7,.2,1) 2.5s forwards;
+  }
+  .dsh-ppt-intro .copy h2{
+    margin:0;font-size:clamp(34px,3.4vw,54px);line-height:1.2;font-weight:700;letter-spacing:4px;
+    color:#fff;text-shadow:0 10px 40px rgba(70,110,255,.5);
+  }
+  .dsh-ppt-intro .copy h2 b{
+    background:linear-gradient(96deg,#9CC0FF 0%,#8090FF 38%,#C492FF 70%,#FFA2DA 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-weight:800;letter-spacing:1px;
+  }
+  .dsh-ppt-intro .copy p{
+    margin:20px 0 0;font-size:15px;letter-spacing:8px;color:rgba(190,210,255,.62);
+    animation:copyIn .9s cubic-bezier(.2,.7,.2,1) 2.85s both;
+  }
+
+  .dsh-ppt-intro .skip{
+    position:absolute;right:28px;bottom:26px;
+    height:34px;padding:0 16px;border-radius:17px;
+    border:1px solid rgba(160,190,255,.26);background:rgba(255,255,255,.06);
+    color:rgba(214,226,255,.75);font-size:13px;cursor:pointer;
+    transition:background-color .16s ease,color .16s ease,border-color .16s ease;
+    animation:copyIn .6s ease 3.1s both;
+  }
+  .dsh-ppt-intro .skip:hover{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(160,190,255,.5)}
+
+  @keyframes leap{
+    0%{transform:translate(-42%,80px) rotate(-40deg) scale(.74);opacity:0}
+    7%{opacity:0}
+    11%{opacity:1}
+    32%{transform:translate(-20%,-190px) rotate(-14deg) scale(.9)}
+    56%{transform:translate(0%,-305px) rotate(2deg) scale(1)}
+    78%{transform:translate(20%,-170px) rotate(24deg) scale(.92)}
+    96%{transform:translate(32%,110px) rotate(50deg) scale(.8);opacity:1}
+    100%{transform:translate(34%,140px) rotate(54deg) scale(.78);opacity:0}
+  }
+  @keyframes trailPulse{
+    0%,8%{opacity:0}
+    22%{opacity:.85}
+    55%{opacity:.5}
+    88%{opacity:.2}
+    100%{opacity:0}
+  }
+  @keyframes spray{
+    0%,10%{opacity:0;transform:translateY(6px) scale(.6)}
+    20%{opacity:.95;transform:translateY(0) scale(1.05)}
+    46%{opacity:.4;transform:translateY(-8px) scale(1.3)}
+    75%,100%{opacity:0;transform:translateY(-16px) scale(1.4)}
+  }
+  @keyframes waterIn{to{opacity:1}}
+  @keyframes splashDrop{
+    0%{opacity:0;transform:translate(0,0) scale(.4)}
+    16%{opacity:.95}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.9)}
+  }
+  @keyframes copyIn{to{opacity:1;transform:none}}
+  @keyframes glowBreath{0%,100%{transform:scale(1);opacity:.72}50%{transform:scale(1.08);opacity:.95}}
+  @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-28px)}}
+  @keyframes orbFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(10px,-26px,0)}}
+  @keyframes haloPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:.9;transform:scale(1.06)}}
+  @keyframes rise{
+    0%{transform:translateY(40px) scale(.7);opacity:0}
+    18%{opacity:.85}
+    100%{transform:translateY(-190px) scale(1);opacity:0}
+  }
+  @media (max-width:760px){
+    .dsh-ppt-intro .scene{height:min(520px,66vh)}
+    .dsh-ppt-intro .breach-wrap{width:92vw;bottom:44%}
+    .dsh-ppt-intro .copy{top:34%;bottom:auto;padding:0 16px}
+    .dsh-ppt-intro .copy h2{letter-spacing:.5px;font-size:22px;line-height:1.45}
+    .dsh-ppt-intro .copy p{letter-spacing:2px;font-size:11px;margin-top:10px}
+    .dsh-ppt-intro .o1{width:56px;height:56px}
+    .dsh-ppt-intro .o2{width:34px;height:34px;top:46%}
+  }

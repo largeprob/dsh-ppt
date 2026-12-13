@@ -1,0 +1,14 @@
+{
+  "name": "screenshot-to-html",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "shot": "node scripts/shot.mjs",
+    "crop": "node scripts/crop.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2",
+    "sharp": "^0.35.6"
+  }
+}

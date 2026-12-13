@@ -1,0 +1,1191 @@
+/* ------------------------------------------------------------------ */
+/* PPTX Studio — Univer-like slide workspace (read-only preview)      */
+/* ------------------------------------------------------------------ */
+
+.dsh-ppt-workspace {
+  --ink: #1f2430;
+  --ink-2: #5b6472;
+  --ink-3: #8b93a1;
+  --line: #e3e6ec;
+  --line-2: #eef0f4;
+  --bg: #f3f4f7;
+  --panel: #ffffff;
+  --canvas: #e8eaee;
+  --brand: #2f6bff;
+  --brand-soft: #eaf0ff;
+  --speaker: #0f172a;
+}
+
+
+.dsh-ppt-workspace, .dsh-ppt-workspace {
+  height: 100%;
+}
+
+
+.dsh-ppt-workspace {
+  margin: 0;
+  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+
+.dsh-ppt-workspace * {
+  box-sizing: border-box;
+}
+
+
+.dsh-ppt-workspace button {
+  font: inherit;
+}
+
+
+/* ------------------------------ shell ------------------------------ */
+
+.dsh-ppt-workspace .app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+
+.dsh-ppt-workspace .topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 52px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+
+.dsh-ppt-workspace .brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+
+.dsh-ppt-workspace .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2f6bff, #6f9bff);
+  color: #fff;
+  font-size: 13px;
+}
+
+
+.dsh-ppt-workspace .topbar-name {
+  min-width: 0;
+  max-width: 26vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+
+.dsh-ppt-workspace .toolgroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: #fafbfd;
+}
+
+
+.dsh-ppt-workspace .tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+
+.dsh-ppt-workspace .tool:hover:not(:disabled) {
+  background: #eef2fb;
+  color: var(--ink);
+}
+
+
+.dsh-ppt-workspace .tool[data-active="true"] {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+
+.dsh-ppt-workspace .tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+.dsh-ppt-workspace .spacer {
+  flex: 1;
+}
+
+
+.dsh-ppt-workspace .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+
+.dsh-ppt-workspace .btn:hover {
+  background: #f6f8fc;
+}
+
+
+.dsh-ppt-workspace .btn.primary {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+
+
+.dsh-ppt-workspace .btn.primary:hover {
+  background: #255ce0;
+}
+
+
+.dsh-ppt-workspace .btn.ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+
+
+/* ------------------------------ body ------------------------------ */
+
+.dsh-ppt-workspace .body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+
+.dsh-ppt-workspace .rail {
+  width: 224px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+
+.dsh-ppt-workspace .rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+
+.dsh-ppt-workspace .rail-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 14px 28px;
+  scrollbar-width: thin;
+}
+
+
+.dsh-ppt-workspace .thumb {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+
+.dsh-ppt-workspace .thumb-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(20 26 40 / 8%);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+
+.dsh-ppt-workspace .thumb:hover .thumb-frame {
+  border-color: #c8d2e6;
+  box-shadow: 0 3px 10px rgb(20 26 40 / 12%);
+}
+
+
+.dsh-ppt-workspace .thumb[data-current="true"] .thumb-frame {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgb(47 107 255 / 22%);
+}
+
+
+.dsh-ppt-workspace .thumb-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 2px 0;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+
+.dsh-ppt-workspace .thumb-num {
+  flex: none;
+  min-width: 17px;
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  letter-spacing: 0.3px;
+  color: var(--ink-3);
+}
+
+
+.dsh-ppt-workspace .thumb[data-current="true"] .thumb-meta {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+
+.dsh-ppt-workspace .thumb[data-current="true"] .thumb-num {
+  color: var(--brand);
+}
+
+
+.dsh-ppt-workspace .thumb-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.dsh-ppt-workspace .thumb-preview {
+  position: absolute;
+  inset: 0;
+}
+
+
+.dsh-ppt-workspace .thumb-preview svg, .dsh-ppt-workspace .thumb-preview img {
+  max-width: none;
+}
+
+
+/* ------------------------------ stage ------------------------------ */
+
+.dsh-ppt-workspace .stage-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+}
+
+
+.dsh-ppt-workspace .stage {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  scrollbar-width: thin;
+}
+
+
+.dsh-ppt-workspace .slide-shell {
+  position: relative;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(16 24 40 / 16%), 0 2px 6px rgb(16 24 40 / 8%);
+  outline: 1px solid rgb(16 24 40 / 6%);
+}
+
+
+.dsh-ppt-workspace .slide {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  /* PowerPoint editing view: the page is a boundary, not a clip. Elements that spill
+     outside the page (torn-paper edges, background freeforms) stay visible on the canvas;
+     only presentation/thumbnails clip. */
+  overflow: visible;
+  background: #fff;
+}
+
+
+/* ------------------------- block layers (deck/2) ------------------------- */
+/* A block is one positioned box: its frame is the unrotated box, `rot` rotates about the centre.
+   Layer order is fixed: geom fill + stroke → picture fill → image/video layer → text layer. */
+
+.dsh-ppt-workspace .slide-el {
+  position: absolute;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+
+
+/* Opacity (`block.alpha`) and the generated entrance animation live here, so `transform` keyframes
+   compose with the block's own rotation instead of replacing it. */
+.dsh-ppt-workspace .slide-el > .el-paint {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+}
+
+
+/* Geom fill + stroke. Its box is inline-sized (padded) so hairline frames keep their stroke width. */
+.dsh-ppt-workspace .slide-el > .el-paint > .el-shape {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+
+/* Picture fill and the content layers all cover the frame. */
+.dsh-ppt-workspace .slide-el .el-fill, .dsh-ppt-workspace .slide-el .el-content {
+  position: absolute;
+  inset: 0;
+}
+
+
+.dsh-ppt-workspace .slide-el .el-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+
+.dsh-ppt-workspace .slide-el .el-text > p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+
+.dsh-ppt-workspace .slide-el .el-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+
+.dsh-ppt-workspace .slide-el .el-media > img {
+  width: 100%;
+  height: 100%;
+  /* Tailwind preflight sets img{max-width:100%}; media paints deliberately exceed their box
+     (crop/rect) and must not be clamped, so opt out of the preflight constraint. */
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+
+.dsh-ppt-workspace .slide-el .el-group {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+
+
+/* Lines are open paths with a zero-height frame: give them a hit pad so they stay clickable. */
+.dsh-ppt-workspace .slide-el.is-thin .el-hit {
+  position: absolute;
+  inset: -6px;
+  cursor: default;
+}
+
+
+/* selection / hover */
+
+.dsh-ppt-workspace .slide-el.is-selectable {
+  cursor: default;
+}
+
+
+/* Hover hint and selection frame sit inside the rotated block, so they follow the shape. */
+.dsh-ppt-workspace .el-hover {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border: 1.5px solid rgb(47 107 255 / 55%);
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+
+.dsh-ppt-workspace .slide-el.is-selectable:hover .el-hover {
+  opacity: 1;
+}
+
+
+.dsh-ppt-workspace .slide-el[data-selected="true"] .el-hover {
+  opacity: 0;
+}
+
+
+.dsh-ppt-workspace .el-sel {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  border: 2px solid var(--brand);
+}
+
+
+.dsh-ppt-workspace .el-sel::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1px dashed rgb(47 107 255 / 35%);
+  pointer-events: none;
+}
+
+
+.dsh-ppt-workspace .el-sel .handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fff;
+  border: 1.5px solid var(--brand);
+  border-radius: 2px;
+  z-index: 11;
+  pointer-events: none;
+}
+
+
+.dsh-ppt-workspace .handle-tl { left: -4px; top: -4px; }
+
+.dsh-ppt-workspace .handle-tr { right: -4px; top: -4px; }
+
+.dsh-ppt-workspace .handle-bl { left: -4px; bottom: -4px; }
+
+.dsh-ppt-workspace .handle-br { right: -4px; bottom: -4px; }
+
+
+.dsh-ppt-workspace .stage-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 34px;
+  padding: 0 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+
+.dsh-ppt-workspace .zoom {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+
+.dsh-ppt-workspace .zoom button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  color: var(--ink-2);
+  cursor: pointer;
+  line-height: 1;
+}
+
+
+.dsh-ppt-workspace .zoom button:hover {
+  background: #f3f6fc;
+}
+
+
+.dsh-ppt-workspace .zoom-val {
+  width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+
+/* ------------------------------ library ------------------------------ */
+
+.dsh-ppt-workspace .lib {
+  min-height: 100dvh;
+  background:
+    radial-gradient(1100px 520px at 12% -10%, #eef4ff 0%, transparent 60%),
+    radial-gradient(900px 480px at 96% 0%, #f6efff 0%, transparent 55%),
+    var(--bg);
+}
+
+
+.dsh-ppt-workspace .lib-head {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 44px 24px 10px;
+}
+
+
+/* Title/subtitle on the left, the batch-export switch on the right. */
+.dsh-ppt-workspace .lib-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+
+.dsh-ppt-workspace .lib-head-row > .btn {
+  flex: none;
+  margin-top: 4px;
+}
+
+
+.dsh-ppt-workspace .lib-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+
+.dsh-ppt-workspace .lib-sub {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 13.5px;
+}
+
+
+.dsh-ppt-workspace .lib-body {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 24px 60px;
+}
+
+
+.dsh-ppt-workspace .dropzone {
+  position: relative;
+  border: 1.5px dashed #c9d3e6;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 72%);
+  padding: 30px 24px;
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+
+.dsh-ppt-workspace .dropzone[data-over="true"] {
+  border-color: var(--brand);
+  background: #f2f6ff;
+}
+
+
+.dsh-ppt-workspace .dropzone-title {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 0 0 6px;
+}
+
+
+.dsh-ppt-workspace .dropzone-hint {
+  color: var(--ink-3);
+  font-size: 12.5px;
+  margin: 0 0 16px;
+}
+
+
+.dsh-ppt-workspace .deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  margin-top: 26px;
+}
+
+
+.dsh-ppt-workspace .deck-card {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  text-align: left;
+  padding: 0;
+}
+
+
+.dsh-ppt-workspace .deck-card:hover {
+  transform: translateY(-2px);
+  border-color: #c9d6f2;
+  box-shadow: 0 12px 26px rgb(20 32 60 / 12%);
+}
+
+
+/* Selection mode: the card is a checkbox, not a link. */
+.dsh-ppt-workspace .deck-card[data-picked="true"] {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgb(37 92 224 / 18%);
+}
+
+
+.dsh-ppt-workspace .deck-pick {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  left: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid var(--line);
+}
+
+
+.dsh-ppt-workspace .deck-pick[data-on="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+
+/* Batch action bar above the grid. */
+.dsh-ppt-workspace .select-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eef4ff;
+  border: 1px solid #c9d6f2;
+}
+
+
+.dsh-ppt-workspace .select-bar-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-1);
+  margin-right: auto;
+}
+
+
+.dsh-ppt-workspace .deck-cover {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #eef1f6;
+  border-bottom: 1px solid var(--line-2);
+  overflow: hidden;
+}
+
+
+.dsh-ppt-workspace .deck-cover-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #b5bece;
+  font-size: 34px;
+}
+
+
+.dsh-ppt-workspace .deck-info {
+  padding: 11px 13px 13px;
+}
+
+
+.dsh-ppt-workspace .deck-name {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+
+.dsh-ppt-workspace .deck-source {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #6b5a2e;
+  background: #f4e6c8;
+}
+
+
+.dsh-ppt-workspace .deck-source[data-source="bundle"] {
+  color: #2f5544;
+  background: #d6ebe1;
+}
+
+
+.dsh-ppt-workspace .deck-source[data-source="json"] {
+  color: #3c4a6b;
+  background: #dde4f4;
+}
+
+
+.dsh-ppt-workspace .deck-warn {
+  color: #a3491f;
+  font-weight: 600;
+}
+
+
+.dsh-ppt-workspace .deck-meta {
+  display: flex;
+  gap: 10px;
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+
+
+.dsh-ppt-workspace .deck-del {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: rgb(255 255 255 / 92%);
+  color: var(--ink-3);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+
+.dsh-ppt-workspace .deck-card:hover .deck-del {
+  opacity: 1;
+}
+
+
+.dsh-ppt-workspace .deck-del:hover {
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+
+.dsh-ppt-workspace .empty-note {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #fbfcfe;
+  border: 1px dashed var(--line);
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+
+.dsh-ppt-workspace .error-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 12.5px;
+}
+
+
+/* Batch import summary: which files landed and which were rejected. */
+.dsh-ppt-workspace .notice-note {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 12.5px;
+}
+
+
+.dsh-ppt-workspace .loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 42 / 32%);
+  backdrop-filter: blur(2px);
+}
+
+
+.dsh-ppt-workspace .loading-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(15 23 42 / 25%);
+  font-size: 13px;
+}
+
+
+.dsh-ppt-workspace .spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #dbe4ff;
+  border-top-color: var(--brand);
+  animation: spin 0.8s linear infinite;
+}
+
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ------------------------------ inspector ------------------------------ */
+
+.dsh-ppt-workspace .inspector {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: min(560px, calc(100% - 32px));
+  max-height: 46vh;
+  overflow: auto;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgb(17 24 39 / 90%);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.5;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  scrollbar-width: thin;
+}
+
+
+.dsh-ppt-workspace .inspector b {
+  font-weight: 650;
+}
+
+
+.dsh-ppt-workspace .inspector .dim {
+  color: rgb(255 255 255 / 62%);
+}
+
+
+.dsh-ppt-workspace .insp-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 5px;
+}
+
+
+.dsh-ppt-workspace .insp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 3px 0;
+}
+
+
+.dsh-ppt-workspace .insp-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgb(255 255 255 / 72%);
+  white-space: nowrap;
+}
+
+
+.dsh-ppt-workspace .insp-num {
+  width: 56px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+
+.dsh-ppt-workspace .insp-color {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: transparent;
+}
+
+
+.dsh-ppt-workspace .insp-range {
+  width: 84px;
+}
+
+
+.dsh-ppt-workspace .insp-select {
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font: inherit;
+}
+
+
+.dsh-ppt-workspace .insp-btn {
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: transparent;
+  color: rgb(255 255 255 / 86%);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+
+.dsh-ppt-workspace .insp-btn:hover {
+  border-color: rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 12%);
+}
+
+
+.dsh-ppt-workspace .insp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px 1px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+}
+
+
+.dsh-ppt-workspace .insp-chip-x {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgb(255 255 255 / 70%);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+
+.dsh-ppt-workspace .insp-chip-x:hover {
+  background: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+
+
+.dsh-ppt-workspace .insp-preview {
+  padding-top: 3px;
+  color: rgb(255 255 255 / 82%);
+  word-break: break-word;
+}
+
+
+.dsh-ppt-workspace .hint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #4a5568;
+  font-size: 10.5px;
+}
+
+/* ------------------------- renderer glue (added) ------------------------- */
+
+.dsh-ppt-workspace .stage {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+
+.dsh-ppt-workspace .canvas-wrap {
+  margin: auto;
+  /* Pads are computed per slide/zoom in workspace.tsx so spilled decorations stay reachable. */
+  padding: 0;
+}
+
+
+.dsh-ppt-workspace .stage {
+  padding: 0;
+  cursor: default;
+}
+
+
+.dsh-ppt-workspace .stage.is-pan-ready {
+  cursor: grab;
+}
+
+
+.dsh-ppt-workspace .stage.is-panning {
+  cursor: grabbing;
+}
+
+
+.dsh-ppt-workspace .stage.is-panning .canvas {
+  pointer-events: none;
+}
+
+
+/* Page bounds: a crisp edge so spill-over content reads as "outside the slide". */
+.dsh-ppt-workspace .slide-shell {
+  outline: 1px solid rgb(16 24 40 / 14%);
+}
+
+
+.dsh-ppt-workspace .thumb-preview .slide {
+  overflow: hidden;
+}
+
+
+.dsh-ppt-workspace .canvas {
+  position: relative;
+}
+
+
+.dsh-ppt-workspace .thumb-preview {
+  display: block;
+}
+
+
+.dsh-ppt-workspace .thumb-preview .slide-shell {
+  box-shadow: none;
+  outline: none;
+}
+
+
+.dsh-ppt-workspace .stage-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+
+.dsh-ppt-workspace .stage-message p {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+
+/* Deck card cover: first slide rendered as a miniature. */
+.dsh-ppt-workspace .deck-cover-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+
+.dsh-ppt-workspace .deck-cover-slide .slide-shell {
+  box-shadow: none;
+  outline: none;
+}
+
+
+/* Inspector floats above the canvas, clear of the status bar, and its controls are clickable. */
+.dsh-ppt-workspace .stage-wrap > .inspector {
+  bottom: 46px;
+  left: 16px;
+  max-width: min(560px, calc(100% - 32px));
+  pointer-events: auto;
+  cursor: default;
+}
+
+
+.dsh-ppt-workspace .stage-wrap > .inspector .btn {
+  pointer-events: auto;
+}
+
+
+.dsh-ppt-workspace {
+  height: 100%;
+  min-height: 0;
+}
+
+.dsh-ppt-workspace .app {
+  height: 100%;
+  min-height: 0;
+}

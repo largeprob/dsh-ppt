@@ -1,0 +1,161 @@
+{
+ "spec": "pptx-effects/2",
+ "effects": [
+  {
+   "id": "fade",
+   "name": "淡入",
+   "kind": "entrance",
+   "parameters": {},
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0}to{opacity:1}",
+   "toOoxml": {
+    "presetId": 10
+   }
+  },
+  {
+   "id": "fly",
+   "name": "飞入",
+   "kind": "entrance",
+   "parameters": {
+    "distance": {
+     "default": 40,
+     "min": 0,
+     "max": 200,
+     "step": 1
+    },
+    "blur": {
+     "default": 0,
+     "min": 0,
+     "max": 16,
+     "step": 1
+    }
+   },
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0;transform:translateX(-{{distance}}px);filter:blur({{blur}}px)}to{opacity:1;transform:none;filter:none}",
+   "toOoxml": {
+    "presetId": 2,
+    "subtype": "fromLeft"
+   }
+  },
+  {
+   "id": "zoom",
+   "name": "缩放",
+   "kind": "entrance",
+   "parameters": {
+    "scale": {
+     "default": 0.7,
+     "min": 0,
+     "max": 1,
+     "step": 0.05
+    }
+   },
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0;transform:scale({{scale}})}to{opacity:1;transform:none}",
+   "toOoxml": {
+    "presetId": 23
+   }
+  },
+  {
+   "id": "wipe",
+   "name": "擦除",
+   "kind": "entrance",
+   "parameters": {},
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}",
+   "toOoxml": {
+    "presetId": 22,
+    "subtype": "fromLeft"
+   }
+  },
+  {
+   "id": "spin",
+   "name": "旋转",
+   "kind": "entrance",
+   "parameters": {
+    "angle": {
+     "default": -160,
+     "min": -720,
+     "max": 720,
+     "step": 1
+    }
+   },
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0;transform:rotate({{angle}}deg)}to{opacity:1;transform:none}",
+   "toOoxml": {
+    "presetId": 18
+   }
+  },
+  {
+   "id": "fade",
+   "name": "淡入",
+   "kind": "transition",
+   "parameters": {},
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0}to{opacity:1}",
+   "toOoxml": {
+    "presetId": 10
+   }
+  },
+  {
+   "id": "push",
+   "name": "推进",
+   "kind": "transition",
+   "parameters": {
+    "offset": {
+     "default": 6,
+     "min": 0,
+     "max": 50,
+     "step": 1
+    }
+   },
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{opacity:0;transform:translateX({{offset}}%)}to{opacity:1;transform:none}",
+   "toOoxml": {
+    "presetId": 12
+   }
+  },
+  {
+   "id": "wipe",
+   "name": "擦除",
+   "kind": "transition",
+   "parameters": {},
+   "defaults": {
+    "durationMs": 600,
+    "delayMs": 0,
+    "easing": "cubic-bezier(.2,.7,.3,1)"
+   },
+   "keyframes": "from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}",
+   "toOoxml": {
+    "presetId": 22
+   }
+  }
+ ]
+}

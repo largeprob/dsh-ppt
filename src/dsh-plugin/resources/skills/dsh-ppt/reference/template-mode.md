@@ -1,0 +1,186 @@
+# Template mode · 套模板创作
+
+## B. Workflow
+Build from Template:
+
+> 用户说「用某个模板做 PPT」「使用此模板来创建 PPT」「按这个模板改一份」时走这条线。
+> 核心：**读模板目录 → 读模板包的元信息 → 选模板 → 在模板结构上改内容 → 输出到「我的创作」→ 导出 pptx**。
+> 这条线的产物必须是母版已有形状的文本/图片替换；不要新增形状（导出不会生成），不要重画版式。
+
+### B0. 先确认输入
+
+- 用户给的模板 ID（例如对话框里 `/dsh-ppt 使用此模板来创建 PPT` + `模板 ID：demo-169`）；
+- 主题、页数、必须覆盖的内容、语言、交付格式（pptx / 仅 JSON）；
+- 资料范围大时先并行委派子智能体收集（`subagent`，每个负责一个来源/主题，只写 `<creation>/materials/`），再进入 B2；
+- 模板 ID 缺失时，先走 B1 列模板让用户选，不要猜。
+
+### B1. 读取设置里的模板与创作目录
+
+调用 `dsh_ppt_templates`（可传 `workspace`，不传则用当前会话工作区）。返回：
+
+```json
+{
+  "workspace": "...",
+  "templates": [{ "id": "demo-169", "name": "蓝白色简洁毕业论文答辩", "pages": 16, "bytes": 0, "updatedAt": "...", "source": true }],
+  "creations": [{ "id": "...", "name": "...", "templateId": "...", "status": "draft", "pages": 16 }]
+}
+```
+
+- 先读 `<workspace>/.dsh-ppt/dirs.json`（缺失时调 `dsh_ppt_templates` 重建）拿到 `templates` / `creations`，不要凭默认路径猜；
+- 模板目录：`<templates>/<id>/`；
+- 创作目录（本次任务的基础目录）：`<creation> = <creations>/<id>/`，其中 `deck/` 是成品、`materials/` 放素材、`design/` 放设计稿、`meta.json` 是面板元信息；
+- 只列 `source: true` 的模板可导出 pptx；`source: false` 的模板能改 JSON、能预览，但导出会失败。
+
+### B2. 读模板包的「元信息描述文件」
+
+一个模板包长这样，**每个文件的职责不同，不要读错**：
+
+```
+templates/<id>/
+├── meta.json              # 插件级元信息：id / name / pages / blocks / createdAt / updatedAt
+├── structure.json         # 页索引：canvas + pages[{index,title,file,blocks,fact,design}]
+├── slides/01.json ...     # 每页的完整 block 数据（真正的版式与内容）
+├── design/                # 字段文档：deck / block / content.* / geom / paint / effect-use 的人读版
+├── assets/design/         # 装饰素材（design 块引用的图）
+├── media/                 # fact 类图片（导入时从 pptx 抽出的）
+└── source.pptx            # 母版，导出 .pptx 时克隆它
+```
+
+阅读顺序：
+
+1. `meta.json` → 模板叫什么、多少页；
+2. `structure.json` → 每页 `title` 与 `blocks/fact/design` 数量，先建立「这套模板有哪些版式」的全局印象；
+3. `design/README.md` + `design/*.md` → 字段含义（`block.model.md` 看 block，`content.text.model.md` 看文本，`geom/paint` 看形状与填充，`effect-use.model.md` 看动画引用）；**改 JSON 前必须对照文档确认字段名**；
+4. 目标候选页的 `slides/NN.json` → 实际 block 与样式；
+5. 需要换图时看 `media/`，需要懂装饰图时看 `assets/design/`。
+
+### B3. 挑选合适的模板（有多个候选时）
+
+按以下顺序判断，宁可选「版式接近」的，也不要选「页数多但结构不匹配」的：
+
+1. **结构匹配**：是否有封面、目录/章节页、图表页、结尾页；用户的内容能否落到这些版式里；
+2. **页数**：模板页数 ≥ 目标页数最好（不够时可以复制同类页，见 B4）；明显超出就删减；
+3. **风格**：配色/字体/装饰与用户主题、场合一致（学术、商务、文旅、发布会……）；
+4. **可导出**：`source: true`；
+5. 参考 `design/` 文档与 `slides` 里的 `fact` 比例：fact 多的页更适合直接换内容。
+
+选出后向用户复述一句：「用模板 `<name>（<id>）`，共 N 页，版式是 …」，再继续。
+
+### B4. 建创作并在模板上延伸
+
+- 需要新增页时，先往 `structure.json` 加行、写好该页文件，再填内容；页数变化后同步 `meta.json` 的 `pages`。
+- 完成后在面板里打开这个创作确认版式与内容即可。
+
+**先建创作，再改内容**：
+
+```
+dsh_ppt_create({ templateId: "<id>", name: "<成品标题>" })
+→ { ok: true, creation: {...}, deckDir: "<creation>/deck" }
+```
+
+它会把整个模板包复制到 `creations/<creationId>/deck/`（含 `source.pptx`、`design/`、`media/`），并写好 `creations/<creationId>/meta.json`。之后**只改这个副本**，不要动 templates 目录。收集到的素材放 `creations/<creationId>/materials/`（不要塞进 deck/；只有页面真正引用的图才进 `deck/media/`，且沿用被替换形状的原文件名）。
+
+#### B4.1 文本
+
+- 只改 `slides/NN.json` 里 `content[].type === "text"` 的 `paras[].runs[].text`；保留 `style`（字号、字体、颜色、行距、对齐）与 `box`；
+- 文本放不下时：优先删减文案、拆成多段/多块，不要压字号；不要新增文本框（母版没有的形状导出不会出现）；
+- 同一页的多个文本块分别对应母版里的多个形状，保持 `block.id` 不变。
+
+#### B4.2 图片
+
+- 图片回填按**文件名**匹配母版里的图片形状：把新图放进 `deck/media/`，**覆盖模板里已有的文件名**最稳妥；
+- 保持宽高比，必要时用 `fill.rect`（l/t/r/b）裁切；不要 `src` 写绝对路径；
+- `assets/design/` 是装饰素材，不要替换（导出会跳过它们）。
+
+#### B4.3 图表 / 数据
+
+- 模板里若有图表形状：把数据以文本块替换（数字、标签），或把图表渲成 PNG 覆盖对应的 `media/` 文件；
+- 模板里没有图表形状：不要新造图表块去导出（不会生成）；改为在已有的「数据页」版式里用文本 + 现有形状表达，或明确告知用户「该模板没有图表版式」。
+
+#### B4.4 页数以需求为准（不是模板页数）
+
+**模板有几页不等于成品有几页。** 先按用户的需求/大纲定出最终页数与每页主题，再把模板裁剪或扩展到那个页数；剩下的模板占位页不要留在成品里。
+
+**先定大纲**：列出 `1..N` 每页的标题与用途（封面/目录/章节/内容/数据/结尾），N 由内容决定。
+
+**模板页多了 → 删到 N 页**：
+- 优先删掉与大纲无关的版式页（多余的章节页、案例页、结尾页），保留封面、目录和与大纲对应的页；
+- 删除对应的 `slides/NN.json`，从 `structure.json` 的 `pages` 里删行，重排 `index` 与文件名（保持两位序号连续），确保没有孤立文件、没有指向缺失文件的行；
+- 不要用「留着但清空内容」的方式凑数——空白页也算一页。
+
+**模板页少了 → 加到 N 页**：
+- 复制一个**同类型**页的 `slides/NN.json`（封面复制封面、章节页复制章节页、数据页复制数据页），改成新文件名，插入 `pages` 行并顺延后续 `index`；
+- 复制后立刻按该页的新主题改内容，别把上一页的数据留在里面。
+
+**收尾**：
+- `pages` 顺序 = 页序；每个 `file` 必须存在；`blocks` = 该页 blocks 数量；
+- `fact/design` 只是统计展示，不影响渲染/导出，按该页实际内容估算即可；
+- 同步 `creations/<creationId>/meta.json` 的 `pages` 为最终页数；
+- 最终检查：成品页数 == 大纲页数，且没有残留的模板占位页。
+
+#### B4.5 动画与转场
+
+- 模板原有的 `timeline` / `transition` 默认保留；
+- 新增动画：`timeline: [{ target: "<本页 block id>", effect: "fade|fly|zoom|wipe|spin…", durationMs: 600, delayMs: 0, trigger: "withSlide" }]`，`effect` 必须是 `data/dbjson/animations.effects.json` 里 `kind=entrance` 的 id；
+- 转场：`transition: { effect: "fade", durationMs: 600 }`，id 必须是 `kind=transition` 的；
+- 不确定就不要加动画；不要写目录里不存在的 effect id。
+
+#### B4.6 参考图与「质感」
+
+需要让 `screenshot-to-html` 出辅助视觉（封面主视觉、图表美化、章节页插画）时：
+
+- 同样把本 skill 目录下 `tels/` 里 **2–4 张**契合主题的图交给它，要求「融合再创作」，不要照搬；
+- 简报里明确写上「**质感**」并指定主质感（纸感 / 颗粒 / 玻璃 / 金属 / 弥散…）；
+- **目的不变**：交付的是能落到 1920×1080 页面槽位里的**幻灯片视觉**，不是海报或网页。
+
+#### B4.7 观感
+
+阴影/发光/渐变走块上的 `effects: [{ effect: "shadow", params: {...} }]`，参数见 `data/dbjson/visual.effects.json`；只覆盖需要改的键。
+
+### B4.8 在工作台里验收
+
+导出的只是交付物，**验收看工作台**：点开创作 → 文件页「预览播放」或右上「放映」，逐页看入场动画与转场；←/→ 可以逐步触发动画并重播，Esc 退出。不要用 PowerPoint 去检查效果。
+
+### B4.9 只改 JSON，不碰 PowerPoint
+
+不要打开/自动化 PowerPoint、Keynote、WPS（也不要用 COM、AppleScript、GUI 自动化或截图冒充编辑）。所有修改都落在 `creations/<id>/deck/slides/*.json`；`.pptx` 只由 `dsh_ppt_export` 生成。用户说「在 PPT 里改」时，向他解释我们是改结构 JSON 再导出。
+
+### B5. 校验
+
+1. 结构：每页 JSON 可解析、`blocks` 非空、`id` 在页内唯一、`timeline.target` 都能在本页找到；
+2. 文件：`structure.json` 的每个 `file` 都存在、`media/` 引用都存在；
+3. 内容：文本没溢出（按字号与文本框宽度估算）、数字口径统一、没有残留占位词；
+4. 能拿到 CLI 时跑 `pptx2html check <deckDir>`（校验格式与效果 id）。
+
+### B6. 输出到「我的创作」（导出按需）
+
+- 输出位置就是 `creations/<creationId>/`（B4 已创建）；面板「我的创作」里会立刻出现，工作台能打开就是完成；
+- **默认不导出**：只有用户明确要 `.pptx` 文件时才执行下面的导出；
+- 用户要文件时导出原生 pptx：
+
+```
+dsh_ppt_export({ creationId: "<creationId>" })
+→ { ok: true, path: "<creation>/<id>.pptx", pages: N, warnings: [...] }
+```
+
+- `warnings` 必须转述给用户（长文本溢出、找不到对应形状等）；
+- 需要指定输出路径时传 `outPath`（必须在工作区内）。
+
+### B7. 回复与迭代
+
+- 汇报：模板名/ID、成品名、页数、`creations/<id>/` 目录、pptx 路径、warnings；
+- 用户要改：继续改**同一个 creation** 的 `slides/*.json`，改完重新 `dsh_ppt_export`；不要为每次修改新建创作；
+- 用户要换模板重做：新建一个 creation，不要覆盖旧的。
+
+### B8. 自检清单
+
+```
+- [ ] 模板 ID 已确认，且 source: true（要 pptx 时）
+- [ ] 改的是 creations/<id>/deck，不是 templates/<id>
+- [ ] 文本只改 runs，未动 style/box；未新增文本框
+- [ ] 图片用同名覆盖 media/，src 只有文件名
+- [ ] 页数变化时 structure.json 的 pages / file / index 全部对齐
+- [ ] effect id 全部存在于效果目录
+- [ ] meta.json 的 pages 与 structure.json 一致
+- [ ] 导出成功，warnings 已转述
+```

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH-PPT",
+    "description": "在自己的 PPT 模板上批量生成演示稿：导入 .pptx 得到模板，按模板填内容，再导出可编辑的原生 .pptx。"
+  }
+}
