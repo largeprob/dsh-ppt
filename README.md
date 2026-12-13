@@ -117,9 +117,28 @@ node scripts/publish-cli.mjs --project <CLI 项目路径> --rid osx-x64 --self-c
 
 > 仓库里已提交构建产物 `lib/index.js`、`lib/client.js`，因此终端用户安装时**不需要**再执行构建。
 
-### 方式二：从 Git / GitHub 安装
+### 方式二：从 npm 安装（GitHub 不通时推荐）
 
-仓库根目录已提供分发清单 `package.json`（`main` / `exports` / `dsh` 都指向 `src/dsh-plugin`），因此可以直接填 Git 地址安装：
+npm 上的 `dsh-ppt` 已被他人占用，本插件发布为 **`dsh-ppt-plugin`**（`package.json` 与 `cordis.patch.yml` 已同步为该名字）。
+
+在 DSH **Plugins → 添加插件** 里直接填：
+
+```text
+dsh-ppt-plugin
+```
+
+网络慢时把安装源切换为 **「中国大陆镜像源」**（npmmirror）；刚发布时镜像同步可能有几分钟延迟。
+
+```bash
+# 也可以命令行安装（profile 目录内）
+pnpm add dsh-ppt-plugin
+```
+
+发布新版本时用 `npm version patch` 提升版本号，DSH 的「检查更新」即可发现。
+
+### 方式三：从 Git / GitHub 安装
+
+仓库根目录就是插件包（`package.json`、`cordis.patch.yml`、`lib/` 都在根层），因此可以直接填 Git 地址安装：
 
 ```text
 https://github.com/<owner>/<repo>
@@ -135,19 +154,19 @@ plugin_manager install_bundle  target=github:<owner>/<repo>
 
 注意：
 
-- Git 安装只会读取**仓库根**的 `package.json`，不会执行构建。所以 `src/dsh-plugin/lib/`（`index.js`、`client.js`）必须提交进仓库——本仓库已经提交。
+- Git 安装只会读取**仓库根**的 `package.json`，不会执行构建。所以 `lib/index.js`、`lib/client.js` 必须提交进仓库——本仓库已经提交。
 - 想让 DSH 的「检查更新 / 更新」可用，spec 要固定到 **40 位完整 commit**：`github:<owner>/<repo>#<full-commit>`；分支、tag 可以安装，但不会被识别为可更新。
 - 安装后重启 DSH。
 
-### 方式三：通过 plugin_manager 安装本地目录
+### 方式四：通过 plugin_manager 安装本地目录
 
 ```text
 plugin_manager install_bundle  target=<仓库绝对路径>
 ```
 
-如果之前装过旧位置，先 `remove_bundle dsh-ppt` 再重新安装。
+如果之前装过旧位置，先 `remove_bundle <name>`（旧包名 `dsh-ppt`，新包名 `dsh-ppt-plugin`）再重新安装。
 
-### 方式四：从源码开发
+### 方式五：从源码开发
 
 ```powershell
 cd <仓库>
@@ -155,7 +174,7 @@ npm install
 npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 ```
 
-构建后同样用方式一/三安装；改完代码重新 `npm run build` 并重启 DSH。根目录的 `npm run build` 会转发到 `src/dsh-plugin`。
+构建后同样用方式一/四安装；改完代码重新 `npm run build` 并重启 DSH。
 
 ---
 
@@ -252,13 +271,13 @@ npm run build      # gen-assets 内联面板插图 + tsdown 构建 lib/
 - 模板导出是「克隆 `source.pptx` + 替换文字/图片」：不新增母版里没有的形状、不回写动画，长文本可能溢出（以 `warnings` 返回）。
 - 自由模式导出由 deck JSON 构建：支持文字、纯色形状、图片、纯色背景；渐变/阴影/特效会退化或忽略。
 - 面板不会自动刷新外部文件改动：改完内容后重新进入创作或刷新标签页查看最新状态。
-- 「检查更新」按钮比较本地版本与 `github.com/largeprob/dsh-ppt` 的 Release；仓库地址或发布方式不同则不会提示。
+- npm 安装的包支持 DSH 的「检查更新」（有新版本时提示升级）；Git 安装则要求 spec 固定到 40 位 commit 才会显示更新。
 
 ---
 
 ## 开发
 
-仓库只保留「项目层」文件，插件本体在 `src/dsh-plugin`：
+仓库根目录就是插件包（`package.json` / `cordis.patch.yml` / `lib/` 都在根层）：
 
 ```
 README.md            本说明
@@ -274,11 +293,23 @@ lib/                 构建产物（提交进仓库，安装即用）
 ```
 
 ```powershell
-cd src/dsh-plugin
+cd <仓库>
 npm run typecheck   # tsc --noEmit
 npm run build       # gen-assets + tsdown
 ```
-> 根目录的 `package.json` 是**分发清单**（`main` / `exports` / `dsh.bundle.patch` 全部指向 `src/dsh-plugin`），供 Git 安装和 npm 发布使用；`src/dsh-plugin/package.json` 是实际构建与本地安装用的清单。改版本号时两处要同步。
+
+### 发布到 npm（维护者）
+
+`package.json` 的 `publishConfig` 已固定到 `https://registry.npmjs.org/`，即使本机默认 registry 是 npmmirror 也不会发错地方：
+
+```powershell
+npm login --registry=https://registry.npmjs.org
+npm publish                 # prepublishOnly 会先执行 npm run build
+# 发新版本：
+npm version patch && npm publish
+```
+
+发布后可在 DSH 里用 `remove_bundle` 卸掉本地链接版本，再用包名 `dsh-ppt-plugin` 安装（走 npm/镜像）。
 
 ---
 

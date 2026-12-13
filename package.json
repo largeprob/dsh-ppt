@@ -1,5 +1,5 @@
 {
-  "name": "dsh-ppt",
+  "name": "dsh-ppt-plugin",
   "version": "0.1.0",
   "description": "DSH-PPT: import PowerPoint decks as templates and drive template-based deck creation from the DSH right sidebar",
   "license": "MIT",
@@ -41,7 +41,8 @@
     "build": "node scripts/gen-assets.mjs && tsdown",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build",
-    "verify:pptx": "node scripts/verify-pptx.mjs"
+    "verify:pptx": "node scripts/verify-pptx.mjs",
+    "prepublishOnly": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -52,5 +53,26 @@
     "tsdown": "^0.22.14",
     "typescript": "^5.9.3"
   },
-  "icon": "./icon.svg"
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/largeprob/dsh-ppt.git"
+  },
+  "homepage": "https://github.com/largeprob/dsh-ppt#readme",
+  "bugs": {
+    "url": "https://github.com/largeprob/dsh-ppt/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "ppt",
+    "pptx",
+    "powerpoint",
+    "slides"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
 }
