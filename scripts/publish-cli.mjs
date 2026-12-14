@@ -95,8 +95,10 @@ if (!existsSync(binary)) {
 rmSync(target, { recursive: true, force: true });
 mkdirSync(target, { recursive: true });
 
-// The project copies data/design and profiles/fonts through Content items; keep whatever it emitted.
+// The project copies data/design and profiles/fonts through Content items; keep whatever it emitted,
+// but never ship debug symbols: bundled-bin is published to npm, and .pdb files are tens of megabytes.
 for (const entry of readdirSync(output)) {
+  if (entry.toLowerCase().endsWith(".pdb")) continue;
   cpSync(join(output, entry), join(target, entry), { recursive: true });
 }
 
