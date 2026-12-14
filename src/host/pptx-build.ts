@@ -2,8 +2,10 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname, extname, join } from "node:path";
 import { deflateRawSync } from "node:zlib";
+import { createHash } from "node:crypto";
 
 import { readDeckDocument } from "./deckfile.js";
+import { renderChartSvg } from "./chart-render.js";
 
 const EMU_PER_PX = 6350;
 const emu = (px: number): number => Math.round((Number.isFinite(px) ? px : 0) * EMU_PER_PX);
@@ -76,7 +78,28 @@ function rectShape(block: AnyRecord, index: number, warnings: string[]): string 
   return `<p:sp><p:nvSpPr><p:cNvPr id="${index}" name="${escapeXml(String(block.name ?? `Shape ${index}`))}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${emu(frame.x)}" y="${emu(frame.y)}"/><a:ext cx="${emu(frame.w)}" cy="${emu(frame.h)}"/></a:xfrm><a:prstGeom prst="${prst}"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
 }
 
-type MediaTable = Map<string, { part: string; index: number }>;
+type MediaTable = Map<string, { part: string; index: number; data?: Buffer }>;
+
+/** One chart media part resolved for a block on the current page. */
+type ChartEntry = { part: string; rid: string };
+
+/**
+ * Renders a chart block to an SVG media part and remembers the block → part mapping. Identical
+ * options share one part, so repeated charts (e.g. a duplicated block) do not bloat the package.
+ */
+function chartShape(
+  block: AnyRecord,
+  index: number,
+  entry: ChartEntry,
+  slideRels: string[],
+): string {
+  const frame = block.frame ?? {};
+  slideRels.push(
+    `<Relationship Id="${entry.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${entry.part}"/>`,
+  );
+  const name = escapeXml(String(block.name ?? `Chart ${index}`));
+  return `<p:pic><p:nvPicPr><p:cNvPr id="${index}" name="${name}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${entry.rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${emu(frame.x)}" y="${emu(frame.y)}"/><a:ext cx="${emu(frame.w)}" cy="${emu(frame.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
+}
 
 function pictureShape(block: AnyRecord, index: number, src: string, deckDir: string, media: MediaTable, slideRels: string[], warnings: string[]): string {
   const file = join(deckDir, "media", src);
@@ -102,7 +125,13 @@ function pictureShape(block: AnyRecord, index: number, src: string, deckDir: str
   return `<p:pic><p:nvPicPr><p:cNvPr id="${index}" name="${escapeXml(String(block.name ?? `Picture ${index}`))}"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${emu(frame.x)}" y="${emu(frame.y)}"/><a:ext cx="${emu(frame.w)}" cy="${emu(frame.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 }
 
-function slideXml(page: AnyRecord, deckDir: string, media: MediaTable, warnings: string[]): { xml: string; rels: string } {
+function slideXml(
+  page: AnyRecord,
+  deckDir: string,
+  media: MediaTable,
+  charts: Map<string, string>,
+  warnings: string[],
+): { xml: string; rels: string } {
   const blocks: AnyRecord[] = Array.isArray(page.blocks) ? page.blocks : [];
   const shapes: string[] = [];
   const imageRels: string[] = [];
@@ -110,6 +139,16 @@ function slideXml(page: AnyRecord, deckDir: string, media: MediaTable, warnings:
 
   for (const block of blocks) {
     const layers: AnyRecord[] = Array.isArray(block.content) ? block.content : [];
+    const chart = layers.find((layer) => layer?.type === "chart");
+    if (chart) {
+      const part = charts.get(block.id);
+      if (!part) {
+        warnings.push(`第 ${page.index ?? "?"} 页图表「${String(block.name ?? block.id)}」渲染失败，已跳过`);
+        continue;
+      }
+      shapes.push(chartShape(block, id++, { part, rid: `rId${imageRels.length + 2}` }, imageRels));
+      continue;
+    }
     const imageLayer = layers.find((layer) => layer?.type === "image");
     const picture = block.fill?.kind === "picture" ? block.fill : imageLayer;
     if (picture?.src) {
@@ -264,24 +303,62 @@ export async function buildPptxFromDeck(deckDir: string, outPath: string): Promi
   const sldIds: string[] = [];
   const slideRels: string[] = [];
   let paragraphs = 0;
+  let chartCount = 0;
 
-  pages.forEach((page, index) => {
+  for (let index = 0; index < pages.length; index += 1) {
+    const page = pages[index] ?? {};
     const blocks: AnyRecord[] = Array.isArray(page.blocks) ? page.blocks : [];
     for (const block of blocks) {
       paragraphs += Array.isArray(block.content) ? block.content.reduce((sum: number, layer: AnyRecord) => sum + (Array.isArray(layer?.paras) ? layer.paras.length : 0), 0) : 0;
     }
-    const slide = slideXml(page, deckDir, media, warnings);
+
+    // Charts are rendered host-side to SVG (ECharts SSR) and embedded as picture parts; identical
+    // options share one media part through the content hash.
+    const pageCharts = new Map<string, string>();
+    for (const block of blocks) {
+      const layers: AnyRecord[] = Array.isArray(block.content) ? block.content : [];
+      const chart = layers.find((layer) => layer?.type === "chart");
+      if (!chart) continue;
+      const frame = block.frame ?? {};
+      try {
+        const svg = renderChartSvg({
+          option: (chart.option ?? {}) as Record<string, unknown>,
+          width: Number(frame.w) || 1,
+          height: Number(frame.h) || 1,
+          theme: chart.theme && typeof chart.theme === "object" ? chart.theme : undefined,
+          background: typeof chart.background === "string" ? chart.background : undefined,
+        });
+        const key = `chart:${createHash("sha1").update(svg).digest("hex")}`;
+        let entry = media.get(key);
+        if (!entry) {
+          chartCount += 1;
+          entry = { part: `chart${chartCount}.svg`, index: media.size + 1, data: Buffer.from(svg, "utf8") };
+          media.set(key, entry);
+        }
+        pageCharts.set(String(block.id), entry.part);
+      } catch (error) {
+        warnings.push(
+          `第 ${index + 1} 页图表「${String(block.name ?? block.id)}」渲染失败：${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
+    const slide = slideXml(page, deckDir, media, pageCharts, warnings);
     entries.push({ name: `ppt/slides/slide${index + 1}.xml`, data: Buffer.from(slide.xml, "utf8") });
     entries.push({ name: `ppt/slides/_rels/slide${index + 1}.xml.rels`, data: Buffer.from(slide.rels, "utf8") });
     sldIds.push(`<p:sldId id="${256 + index}" r:id="rId${index + 2}"/>`);
     slideRels.push(`<Relationship Id="rId${index + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${index + 1}.xml"/>`);
-  });
-
-  for (const [path, entry] of media) {
-    entries.push({ name: `ppt/media/${entry.part}`, data: await readFile(path) });
   }
 
-  const extensions = new Set([...media.keys()].map((path) => extname(path).toLowerCase().replace(".", "")));
+  for (const [key, entry] of media) {
+    entries.push({ name: `ppt/media/${entry.part}`, data: entry.data ?? (await readFile(key)) });
+  }
+
+  if (chartCount > 0) {
+    warnings.push("图表以 SVG 图片嵌入，需要 PowerPoint 2016+ 或较新版本的 WPS 打开");
+  }
+
+  const extensions = new Set([...media.values()].map((entry) => extname(entry.part).toLowerCase().replace(".", "")));
   const imageDefaults = [...extensions]
     .filter((ext) => MIME[ext])
     .map((ext) => `<Default Extension="${ext}" ContentType="${MIME[ext]}"/>`)

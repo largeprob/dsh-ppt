@@ -124,12 +124,16 @@ A deck is finished when it is visible in 我的创作 and opens in the workspace
 
 ### A. Freedom mode — design first with `screenshot-to-html`
 
-Use when there is no suitable template, or the user wants a new visual language. Pick 3–6 visual references from this skill's `tels/` folder, hand their paths to the bundled `screenshot-to-html` skill, and brief it with the keyword **质感 (texture / material feel)** plus explicit slots for title / body / image / chart / data. It must fuse and re-interpret those references, never copy them. Then translate the resulting 1920×1080 HTML deck into deck JSON and fill real data — the goal stays **HTML slides**, not posters or landing pages.
+Use when there is no suitable template, or the user wants a new visual language. This skill's `tels/` folder holds two reference sets: `tels/配色/` (38 palettes in four series — 绿色系 12, 渐变系 8, 商务系 9, 校园系 9 — each with hex values on the card and a list in its README) and `tels/排版/` (66 self-contained 1920×1080 HTML skeletons, indexed by its `index.html`; 01–15 are the original 16 reference layouts converted to HTML, with the source images removed, and 16–65 add 50 new layouts: covers, agenda, section pages, image/text grids, hero and irregular splits, framed cards, relationship diagrams, timelines, flows, models, data and comparison pages). Prefer starting from an HTML skeleton — copy the matching file, replace its labelled slots with real content, and keep that structure in deck JSON. Pick 1–2 palettes from `配色/` and 3–6 layouts from `排版/` that match the content structure; hand their paths to the bundled `screenshot-to-html` skill and brief it with the keyword **质感 (texture / material feel)** plus explicit slots for title / body / image / chart / data. It must fuse and re-interpret those references, never copy them. Then translate the resulting 1920×1080 HTML deck into deck JSON and fill real data — the goal stays **HTML slides**, not posters or landing pages.
 
 Read [reference/freedom-mode.md](reference/freedom-mode.md) for A0–A7: requirements, the design brief, the HTML→JSON mapping, data filling, the creation folder + `meta.json`, and the on-demand export boundary.
+
+For data pages, charts are first-class blocks: use `content: [{ "type": "chart", "option": { … } }]` and follow [reference/echarts-charts.md](reference/echarts-charts.md) — **all chart options are ECharts options; when something is unclear, use the official docs at <https://echarts.apache.org/zh/index.html>**.
 
 ### B. Template mode — build on an imported template
 
 Use when the user names a template (e.g. `/dsh-ppt 使用此模板来创建 PPT` + `模板 ID：<id>`). Inspect the template package's metadata and field docs, choose the right template, create a creation from it, edit only that creation's slides, then confirm the deck in the workspace (export only on request).
 
 Read [reference/template-mode.md](reference/template-mode.md) for B0–B8: what each template file means, template selection, text/image/chart rules, page add/remove, effects, validation, on-demand export, and iteration. The final page count follows the user's outline, **not** the template's page count: trim extra template pages or duplicate matching ones until the deck has exactly the pages the requirement needs.
+
+Chart layers render in the workspace in this mode too, but the export clones `source.pptx` and does not include new chart blocks (see [reference/echarts-charts.md](reference/echarts-charts.md)).

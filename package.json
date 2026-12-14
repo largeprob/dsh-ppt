@@ -1,6 +1,6 @@
 {
   "name": "dsh-ppt-plugin",
-  "version": "0.1.0",
+  "version": "0.2.3",
   "description": "DSH-PPT: import PowerPoint decks as templates and drive template-based deck creation from the DSH right sidebar",
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,7 @@
     "locale/*.json",
     "icon.svg",
     "AGENTS.md",
-    "docs/**",
+    "docs/images/**",
     "README.md"
   ],
   "dsh": {
@@ -41,6 +41,7 @@
     "build": "node scripts/gen-assets.mjs && tsdown",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build",
+    "smoke:client": "node scripts/smoke-client.cjs",
     "verify:pptx": "node scripts/verify-pptx.mjs",
     "prepublishOnly": "npm run build"
   },
@@ -48,6 +49,7 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "echarts": "^5.6.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tsdown": "^0.22.14",

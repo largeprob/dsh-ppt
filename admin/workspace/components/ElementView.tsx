@@ -18,6 +18,7 @@ import {
   plainText,
   resolveStyle,
   groupLayer,
+  chartLayer,
   imageLayer,
   textLayer,
   videoLayer,
@@ -34,6 +35,7 @@ import {
   type TextStyle,
 } from "../lib/structure";
 import { fontStack } from "../lib/fonts";
+import { ChartView } from "./ChartView";
 
 type Props = {
   deckId: string;
@@ -467,6 +469,7 @@ export function ElementView({
   const text = textLayer(block);
   const image = imageLayer(block);
   const video = videoLayer(block);
+  const chart = chartLayer(block);
   const group = groupLayer(block);
   const picture = (() => {
     const paint = paintObject(block.fill);
@@ -555,6 +558,7 @@ export function ElementView({
             <MediaPaint deckId={deckId} src={image.src} crop={image.crop} rect={image.rect} alt={image.alt} w={width} h={height} />
           ) : null}
           {video ? <VideoPaint deckId={deckId} src={video.src} poster={video.poster} autoplay={video.autoplay} loop={video.loop} /> : null}
+          {chart ? <ChartView layer={chart} width={width} height={height} name={block.name} /> : null}
           {group ? <GroupPaint deckId={deckId} layer={group} width={width} height={height} effectFor={effectFor} /> : null}
           {text ? (
             editing ? (

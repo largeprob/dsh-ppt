@@ -41,7 +41,7 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 构建后确认 `lib/client.js` 的 `require(...)` 只有 `react` 与 `react/jsx-runtime`；出现其它宿主包说明 external 配置被改坏。
 - 面板插图由 `scripts/gen-assets.mjs` 在构建前内联成 data URL（`admin/app/assets.generated.ts`），**不要**为图片新增 HTTP 路由：之前的 `/dsh-ppt/api/asset` 在面板里取不到图，导致整个 UI 都是破图。
 - 进入动画 `IntroOverlay` + `intro.css` 从参考稿移植：鲸鱼 sprite（`breach-sheet.png`，12 列 × 137 帧）画在 canvas 上，4.7s 自动结束、0.78s 淡出，用 `sessionStorage` 保证每个浏览器会话只播一次；遮罩是 `.aip` 内的 `absolute`，不要改成 `fixed`。
-- 客户端产物格式固定为 `window.__ModuleLoader__.load({ id: "dsh-ppt", factory })`，由 tsdown 的 banner/footer 生成。
+- 客户端产物格式固定为 `window.__ModuleLoader__.load({ id: "<package.json 的 name>", factory })`，由 tsdown 的 banner/footer 生成；**id 必须等于包名**（宿主按包名注册/校验模块），改包名后重新构建即自动跟随，不要手写 `dsh-ppt`。
 
 ## 数据与接口
 
@@ -49,7 +49,7 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 模板包：`structure.json` + `slides/*.json` + `design/*.md` + `assets/design/*` + `source.pptx`。
 - 技能发现：`src/host/skill.ts` 扫描 `resources/skills/*/SKILL.md`，每个目录注册为一个 skill（`dsh-ppt`、`screenshot-to-html` 等）；`APPENDICES` 只给需要附加工作流的 skill 加段落。
 - 目录缓存：`/state`、`dsh_ppt_templates`、保存设置都会把解析后的路径写入 `<workspace>/.dsh-ppt/dirs.json`（`workspace/root/templates/creations` + 配置相对值）；skill 读这个文件或调工具拿路径，**不要**在 skill 里硬编码 `dsh-ppt-out/...`。
-- 自由模式与辅助视觉必须从 `resources/skills/dsh-ppt/tels/` 挑参考图交给 `screenshot-to-html` 融合，并在简报里强调关键词「质感」；最终产物始终是 HTML 幻灯片（1920×1080 页面），不是海报/落地页。
+- 自由模式与辅助视觉必须从 `resources/skills/dsh-ppt/tels/配色/`（38 组色卡：绿色系 12、渐变系 8、商务系 9、校园系 9）与 `resources/skills/dsh-ppt/tels/排版/`（66 个自包含 HTML 骨架：01–15 由原参考图转换、16–65 新增 50 种；`index.html` 可预览，骨架由 `scripts/gen-layout-skeletons.mjs` 生成）挑参考图交给 `screenshot-to-html` 融合，并在简报里强调关键词「质感」；两目录的清单都在各自 README 里。最终产物始终是 HTML 幻灯片（1920×1080 页面），不是海报/落地页。
 - `dsh-ppt` 的 SKILL.md 只保留入口与模式索引；A（自由设计）/ B（套模板）详细流程分别在 `resources/skills/dsh-ppt/reference/freedom-mode.md` 与 `template-mode.md`，改流程改这两份。
 - 同源路由：`state / import / creation / export / ask / deck / delete / cover / browse / template/structure / template/media / effects / update / settings`，全部在 `src/host/routes.ts`。
 - 工作台（`admin/workspace/`）是 `web/app` 的移植：组件与 `lib/{structure,editor,animations,fonts}` 从 web 复制，`app.css` + `editor.css` 用前缀器作用域到 `.dsh-ppt-workspace`，**不要**直接 import web 的原始 CSS（含 `@import "tailwindcss"`）。
@@ -62,7 +62,8 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 工作台放映：Presenter 用页级 timeline 步进机（withSlide 自动、onClick/withPrevious/afterPrevious 逐步），←/→ 可回退并重播；**隐藏步不能提前挂动画类**，否则 click 触发时动画已播完（SlideView/ElementView 只在 hidden=false 时挂 el-anim）。
 - 自由模式导出（src/host/pptx-build.ts）必须满足 PowerPoint 的包形状，否则 OpenXmlValidator 0 错也会弹修复框：[Content_Types].xml 必须是 ZIP 第一个条目、所有条目用 DEFLATE、每页都要有指向 slideLayout1.xml 的 rels、presProps/viewProps/tableStyles/docProps(core+app) 齐全、presentation 里有 theme/presProps/viewProps/tableStyles 关系与 p:defaultTextStyle。改完导出一份真实 deck 后跑 
 pm run verify:pptx -- <file>；不要用 store 方式打包。
-- 导出有两条管线：有 `source.pptx` 时走 CLI 克隆回填；没有母版（自由模式）时走 `src/host/pptx-build.ts` 从 deck JSON 直接构建原生 pptx（文字/纯色形状/图片/纯色背景；渐变与特效退化为纯色并返回 warnings）。两条都在 `/export` 与 `dsh_ppt_export` 里。
+- 导出有两条管线：有 `source.pptx` 时走 CLI 克隆回填；没有母版（自由模式）时走 `src/host/pptx-build.ts` 从 deck JSON 直接构建原生 pptx（文字/纯色形状/图片/纯色背景/图表；渐变与特效退化为纯色并返回 warnings）。两条都在 `/export` 与 `dsh_ppt_export` 里。
+- 图表：deck JSON 的 content layer `{"type":"chart","option":{…ECharts…}}`，浏览器端 `admin/workspace/components/ChartView.tsx` + `admin/workspace/lib/echarts.ts` 用 SVG 渲染；自由模式导出由 `src/host/chart-render.ts` 用 ECharts SSR 渲染成 `ppt/media/chartN.svg` 并以 `p:pic` 嵌入（PowerPoint 2016+）。模板模式导出克隆 source.pptx，**不会**包含新增图表块。图表配置/限制见 `resources/skills/dsh-ppt/reference/echarts-charts.md`，一切以 ECharts 官网文档为准。新增图表类型要同时在 client 与 host 两份注册表里注册。
 - 读 deck/meta 的 JSON 时要剥掉 UTF-8 BOM（PowerShell 写出的文件可能带 BOM）。
 - skill 明确禁止任何 PowerPoint/WPS/Keynote 自动化：所有修改只落在 `slides/*.json`，.pptx 只由导出生成。
 - `update` 路由比较本地 `package.json` 版本与 `api.github.com/repos/largeprob/dsh-ppt/releases/latest`（8s 超时、10 分钟缓存），只做“发现”，不自动改 profile。

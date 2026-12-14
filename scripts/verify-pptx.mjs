@@ -108,6 +108,12 @@ for (const part of ["/ppt/presProps.xml", "/ppt/viewProps.xml", "/ppt/tableStyle
 const slides = names.filter((name) => /^ppt\/slides\/slide\d+\.xml$/.test(name));
 check(slides.length > 0, "package contains no slides");
 
+// Charts are embedded as SVG picture parts; Office resolves them through the svg content-type default.
+const svgMedia = names.filter((name) => /^ppt\/media\/.+\.svg$/.test(name));
+if (svgMedia.length > 0) {
+  check(contentTypes.includes('Extension="svg"'), '[Content_Types].xml lacks a Default for svg chart media');
+}
+
 const relsOf = new Map();
 for (const name of names) {
   if (!name.endsWith(".rels")) continue;

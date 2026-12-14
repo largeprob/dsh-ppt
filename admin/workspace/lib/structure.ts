@@ -4,7 +4,7 @@
  * The authoritative definition lives in `data/design/*.model.json`:
  * a deck is `{ format, canvas, pages }`; a page is `{ name?, bg?, transition?, timeline?, blocks }`;
  * a block is `{ id, frame, geom?, fill?, stroke?, alpha?, effects?, clip?, content? }` — there is no
- * `kind`, the kind is implied by the content layers (`text` / `image` / `video` / `group`).
+ * `kind`, the kind is implied by the content layers (`text` / `image` / `video` / `chart` / `group`).
  * Geometry paths are already in the block's local coordinate space (0..frame.w, 0..frame.h), so
  * nothing is scaled at render time any more.
  */
@@ -140,8 +140,24 @@ export type ImageLayer = {
   alt?: string;
 };
 export type VideoLayer = { type: "video"; src: string; poster?: string; autoplay?: boolean; loop?: boolean };
+/**
+ * A browser-rendered ECharts chart. `option` is an ordinary ECharts option object (JSON only: no
+ * functions, no external map/image resources), rendered by the workspace with the SVG renderer.
+ */
+export type ChartLayer = {
+  type: "chart";
+  option: Record<string, unknown>;
+  /** ECharts theme object (see echarts.init's second argument). */
+  theme?: Record<string, unknown>;
+  /** Renderer for the browser surface and exports; only SVG is registered. */
+  renderer?: "svg";
+  /** Replay ECharts' own mount animation; slides default to a static chart. */
+  animation?: boolean;
+  /** Chart background; defaults to transparent so the slide background shows through. */
+  background?: string;
+};
 export type GroupLayer = { type: "group"; childSpace: { w: number; h: number }; children: Block[] };
-export type Layer = TextLayer | ImageLayer | VideoLayer | GroupLayer;
+export type Layer = TextLayer | ImageLayer | VideoLayer | ChartLayer | GroupLayer;
 export type LayerType = Layer["type"];
 export type LayerOfType<T extends LayerType> = Extract<Layer, { type: T }>;
 
@@ -209,6 +225,7 @@ export function layerOf<T extends LayerType>(block: Block | null | undefined, ty
 export const textLayer = (block: Block | null | undefined): TextLayer | null => layerOf(block, "text");
 export const imageLayer = (block: Block | null | undefined): ImageLayer | null => layerOf(block, "image");
 export const videoLayer = (block: Block | null | undefined): VideoLayer | null => layerOf(block, "video");
+export const chartLayer = (block: Block | null | undefined): ChartLayer | null => layerOf(block, "chart");
 export const groupLayer = (block: Block | null | undefined): GroupLayer | null => layerOf(block, "group");
 
 /** Human label derived from the content layers (there is no `kind` field any more). */
@@ -217,6 +234,7 @@ export function kindLabel(block: Block | null | undefined): string {
   if (groupLayer(block)) return "组合";
   if (videoLayer(block)) return "视频";
   if (imageLayer(block)) return "图片";
+  if (chartLayer(block)) return "图表";
   if (paintObject(block.fill)?.kind === "picture") return "图片";
   const text = textLayer(block);
   if (text && !block.fill && !block.stroke) return "文本";

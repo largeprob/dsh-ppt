@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>19 目录三栏卡片 · 排版骨架</title><style>
+:root{--ink:#1E3A8A;--blue:#2563EB;--mid:#6E9CF3;--pale:#B7D0FB;--line:#DCE6FA;
+--c1:#E8F0FE;--c2:#C9DCFC;--c3:#A9C6F9;--c4:#7FA7F5;--c5:#2F66E8}
+*{box-sizing:border-box}
+html,body{margin:0;background:#F3F6FC;color:#0F172A;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+header{display:flex;align-items:baseline;gap:16px;padding:18px 28px 12px}
+header .no{font:800 28px/1 ui-monospace,monospace;color:var(--blue)}
+header h1{font-size:20px;margin:0}
+header .cat{color:#64748B;font-size:13px}
+header .note{margin-left:auto;color:#475569;font-size:13px;max-width:640px;text-align:right;line-height:1.5}
+.legend{padding:0 28px 10px;color:#94A3B8;font-size:12px}.legend b{color:var(--blue)}
+.stage-wrap{position:relative;margin:0 auto}
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:#fff;overflow:hidden;box-shadow:0 18px 50px rgba(30,58,138,.16)}
+.stage>div{position:absolute}
+.slot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;letter-spacing:.06em;padding:8px;text-align:center;line-height:1.3;pointer-events:none}
+.k-v{background:var(--blue)}.k-v>.slot{color:rgba(255,255,255,.9)}
+.k-a{background:var(--mid)}.k-a>.slot{color:rgba(255,255,255,.92)}
+.k-t{background:var(--pale)}.k-t>.slot{color:var(--ink)}
+.k-g{background:#EFF4FE;border:1px solid var(--line);box-shadow:0 10px 24px rgba(30,58,138,.06)}.k-g>.slot{color:#36507E}
+.k-w{background:#fff;border:1px solid var(--line);box-shadow:0 10px 24px rgba(30,58,138,.08)}.k-w>.slot{color:#36507E}
+.k-o{background:transparent;border:4px solid rgba(37,99,235,.55)}.k-o>.slot{color:var(--blue)}
+.k-l{background:var(--blue)}
+.k-d{background-image:radial-gradient(#A9C0EE 2.4px,transparent 2.4px);background-size:26px 26px;background-color:#FAFBFF}
+.k-glass{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.75);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 16px 48px rgba(15,23,42,.18)}
+.k-glass>.slot{color:#fff}
+.k-c1{background:var(--c1)}.k-c1>.slot{color:#36507E}
+.k-c2{background:var(--c2)}.k-c2>.slot{color:#2E4D82}
+.k-c3{background:var(--c3)}.k-c3>.slot{color:#1E3A8A}
+.k-c4{background:var(--c4)}.k-c4>.slot{color:#fff}
+.k-c5{background:var(--c5)}.k-c5>.slot{color:#fff}
+.shape-p{border-radius:999px}.shape-c{border-radius:50%}
+.shape-f{background:transparent;border:3px solid var(--blue);border-radius:22px}
+.shape-x{clip-path:polygon(0 0,calc(100% - 64px) 0,100% 64px,100% 100%,0 100%)}
+.shape-dg{clip-path:polygon(0 0,100% 0,0 100%)}
+.shape-h{clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.shape-tri{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.shape-trap{clip-path:polygon(10% 0,90% 0,100% 100%,0 100%)}
+.shape-arw{clip-path:polygon(0 0,78% 0,100% 50%,78% 100%,0 100%,14% 50%)}
+.shape-blob{border-radius:62% 38% 45% 55% / 55% 45% 62% 38%}
+.shape-semi{border-radius:999px 999px 0 0}
+.shape-semiL{border-radius:999px 0 0 999px}
+.b-r{border-radius:18px}
+.corner{position:absolute;width:44px;height:44px;border-color:rgba(37,99,235,.5)}
+.corner.tl{left:34px;top:34px;border-left:3px solid;border-top:3px solid}
+.corner.tr{right:34px;top:34px;border-right:3px solid;border-top:3px solid}
+.corner.bl{left:34px;bottom:34px;border-left:3px solid;border-bottom:3px solid}
+.corner.br{right:34px;bottom:34px;border-right:3px solid;border-bottom:3px solid}
+.pattern-dots,.pattern-grid{position:absolute;inset:0;pointer-events:none}
+.pattern-dots{background-image:radial-gradient(#D5E0F5 2px,transparent 2px);background-size:32px 32px}
+.pattern-grid{background-image:linear-gradient(#EBF0FA 1px,transparent 1px),linear-gradient(90deg,#EBF0FA 1px,transparent 1px);background-size:64px 64px}
+</style></head><body>
+<header><span class="no">19</span><h1>目录三栏卡片</h1><span class="cat">目录页</span><span class="note">三张卡片 + 编号，适合 3 个章节的结构。</span></header>
+<div class="legend">图例：<b>深蓝</b> 主视觉/强调 · <b>中蓝</b> 辅助 · <b>浅蓝</b> 文字 · <b>描边</b> 留白卡片 · 文字即槽位名</div>
+<div class="stage-wrap"><div class="stage"><div class="k-t b-r" data-slot="目录" style="left:70.0px;top:110.0px;width:700.0px;height:90.0px"><span class="slot">目录</span></div>
+<div class="k-g b-r" data-slot="章节1" style="left:70.0px;top:260.0px;width:566.7px;height:620.0px"><span class="slot">章节1</span></div>
+<div class="k-g b-r" data-slot="章节2" style="left:676.7px;top:260.0px;width:566.7px;height:620.0px"><span class="slot">章节2</span></div>
+<div class="k-g b-r" data-slot="章节3" style="left:1283.3px;top:260.0px;width:566.7px;height:620.0px"><span class="slot">章节3</span></div>
+<div class="k-a shape-c" data-slot="01" style="left:120.0px;top:300.0px;width:90.0px;height:90.0px"><span class="slot">01</span></div>
+<div class="k-a shape-c" data-slot="02" style="left:730.0px;top:300.0px;width:90.0px;height:90.0px"><span class="slot">02</span></div>
+<div class="k-a shape-c" data-slot="03" style="left:1340.0px;top:300.0px;width:90.0px;height:90.0px"><span class="slot">03</span></div></div></div>
+<script>(function(){var s=document.querySelector('.stage'),w=s.parentElement;function fit(){var k=Math.min((innerWidth-56)/1920,(innerHeight-150)/1080);s.style.transform='scale('+k+')';w.style.width=(1920*k)+'px';w.style.height=(1080*k)+'px'}addEventListener('resize',fit);fit()})();</script>
+</body></html>

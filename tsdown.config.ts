@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,7 +6,14 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "tsdown";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
+/** Internal naming for build names and CSS tags; it is not the browser module id. */
 const PLUGIN_ID = "dsh-ppt";
+/**
+ * The browser module loader registers each plugin bundle under its **package name**
+ * (`__ModuleLoader__.load({ id: <package name> })`); a mismatch keeps the client
+ * plugin from loading, so read the id from the manifest instead of hard-coding it.
+ */
+const PACKAGE_NAME = (JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")) as { name: string }).name;
 const CSS_PREFIX = "\0dsh-ppt-css:";
 const CSS_SUFFIX = ".mjs";
 
@@ -69,10 +77,19 @@ export default defineConfig([
         CLIENT_EXTERNALS.includes(id as (typeof CLIENT_EXTERNALS)[number]) ? undefined : true,
       onlyBundle: false,
     },
+    /**
+     * The browser has no `process`; bundled libraries (ECharts/zrender) read
+     * `process.env.NODE_ENV` in their development checks, which would throw
+     * `ReferenceError: process is not defined` once the panel mounts. Replace it at
+     * build time so those branches are eliminated instead of evaluated in the page.
+     */
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production"),
+    },
     plugins: [inlineCss()],
     outputOptions: {
       entryFileNames: "client.js",
-      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PLUGIN_ID)}, factory: (require) => {`,
+      banner: `window.__ModuleLoader__.load({ id: ${JSON.stringify(PACKAGE_NAME)}, factory: (require) => {`,
       intro: "var module = { exports: {} }; var exports = module.exports;",
       footer: "return module.exports; } });",
     },

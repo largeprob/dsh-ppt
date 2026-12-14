@@ -418,6 +418,34 @@
   overflow: hidden;
 }
 
+/* ECharts surface: fills the block, but never steals pointer events from block selection/drag. */
+.dsh-ppt-workspace .slide-el .el-chart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.dsh-ppt-workspace .slide-el .el-chart svg,
+.dsh-ppt-workspace .slide-el .el-chart canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.dsh-ppt-workspace .slide-el .el-chart-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed rgba(190, 18, 60, 0.45);
+  background: rgba(255, 241, 242, 0.9);
+  color: #be123c;
+  font-size: 18px;
+  font-family: "Microsoft YaHei", sans-serif;
+}
+
 
 .dsh-ppt-workspace .slide-el .el-media > img {
   width: 100%;

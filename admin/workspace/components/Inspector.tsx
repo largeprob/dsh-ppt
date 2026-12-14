@@ -3,6 +3,7 @@ import {
   kindLabel,
   plainText,
   resolveStyle,
+  chartLayer,
   textLayer,
   type Block,
   type Paint,
@@ -78,10 +79,23 @@ function paintLabel(paint: Paint | undefined): string {
   return "无";
 }
 
+/** Series types of a chart block, e.g. `bar · line`, for the inspector header. */
+function chartSeriesLabel(block: Block): string | null {
+  const chart = chartLayer(block);
+  if (!chart) return null;
+  const series = chart.option?.series;
+  const items = Array.isArray(series) ? series : series ? [series] : [];
+  const types = items
+    .map((item) => (item && typeof item === "object" ? String((item as { type?: unknown }).type ?? "") : ""))
+    .filter((type) => type.length > 0);
+  return types.length > 0 ? [...new Set(types)].join(" · ") : "未配置";
+}
+
 export function Inspector({ block, pageIndex, index, catalog, onPatch, onPatchTextStyle, onRemoveEffect, onClear }: Props) {
   if (!block) return null;
 
   const text = textLayer(block);
+  const chartSeries = chartSeriesLabel(block);
   const style = text ? resolveStyle(text) : null;
   const preview = plainText(block).replace(/\s+/g, " ").trim();
   const fillHex = solidHex(block.fill);
@@ -97,6 +111,7 @@ export function Inspector({ block, pageIndex, index, catalog, onPatch, onPatchTe
           {" "}
           · 第 {pageIndex + 1} 页 · 层级 {index + 1}
           {block.frame.rot ? ` · ${block.frame.rot}°` : ""}
+          {chartSeries ? ` · ${chartSeries}` : ""}
         </span>
         <span className="spacer" />
         <button type="button" className="insp-btn" onClick={onClear} title="取消选择 (Esc)">
