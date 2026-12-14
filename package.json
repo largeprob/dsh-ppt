@@ -1,6 +1,6 @@
 {
   "name": "dsh-ppt-plugin",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "DSH-PPT: import PowerPoint decks as templates and drive template-based deck creation from the DSH right sidebar",
   "license": "MIT",
   "type": "module",
