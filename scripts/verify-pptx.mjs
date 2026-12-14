@@ -149,10 +149,72 @@ for (const slide of slides) {
   check(Boolean(rels && rels.includes("relationships/slideLayout")), `${slide} is not related to a slide layout`);
 }
 
+// Charts are native parts: a graphicFrame points at ppt/charts/chartN.xml, which points at an
+// embedded workbook. A chart that fails any of these edges is either invisible or un-editable in
+// PowerPoint, so they are checked together.
+const chartParts = names.filter((name) => /^ppt\/charts\/chart\d+\.xml$/.test(name));
+const workbookParts = names.filter((name) => /^ppt\/embeddings\/.+\.xlsx$/.test(name));
+if (chartParts.length > 0) {
+  check(contentTypes.includes('Extension="xlsx"'), '[Content_Types].xml lacks a Default for xlsx chart workbooks');
+}
+
+for (const chartPart of chartParts) {
+  check(
+    contentTypes.includes(`PartName="/${chartPart}" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"`),
+    `${chartPart} has no content-type Override`,
+  );
+
+  const xml = readEntry(chartPart);
+  check(xml.includes("<c:chartSpace"), `${chartPart} is not a chartSpace part`);
+
+  const series = xml.match(/<c:ser>/g)?.length ?? 0;
+  check(series > 0, `${chartPart} has no c:ser`);
+
+  if (xml.includes("<c:externalData")) {
+    const rels = relsOf.get(chartPart);
+    check(Boolean(rels), `${chartPart} has no relationship part`);
+    const match = rels?.match(/<Relationship\b[^>]*Type="[^"]*\/relationships\/package"[^>]*Target="([^"]+)"/);
+    check(Boolean(match), `${chartPart} does not point at an embedded workbook`);
+    if (match) {
+      const target = resolve(chartPart, match[1]);
+      check(names.includes(target), `${chartPart} workbook ${target} is missing`);
+      check(/^ppt\/embeddings\/.+\.xlsx$/.test(target), `${chartPart} workbook is not an .xlsx part`);
+    }
+  } else {
+    check(false, `${chartPart} has no c:externalData (PowerPoint cannot edit its data)`);
+  }
+
+  // Cached points must agree with their count, or PowerPoint shows an empty chart.
+  for (const cache of xml.match(/<c:numCache>.*?<\/c:numCache>/g) ?? []) {
+    const count = Number(cache.match(/<c:ptCount val="(\d+)"/)?.[1] ?? "-1");
+    const points = cache.match(/<c:pt idx=/g)?.length ?? 0;
+    check(count === points, `${chartPart} numCache ptCount=${count} but has ${points} pt element(s)`);
+  }
+}
+
+const chartFrames = slides.flatMap((slide) => {
+  const xml = readEntry(slide);
+  const rels = relsOf.get(slide) ?? "";
+  return [...xml.matchAll(/<c:chart\b[^>]*\br:id="([^"]+)"/g)].map((match) => ({ slide, rid: match[1], rels }));
+});
+if (chartFrames.length > 0) {
+  check(chartParts.length > 0, "the slides reference charts but the package has no chart parts");
+}
+for (const frame of chartFrames) {
+  const match = frame.rels.match(new RegExp(`<Relationship\\b[^>]*Id="${frame.rid}"[^>]*Target="([^"]+)"`));
+  check(Boolean(match), `${frame.slide} chart relationship ${frame.rid} is missing`);
+  if (match) {
+    const target = resolve(frame.slide, match[1]);
+    check(names.includes(target), `${frame.slide} chart ${target} is missing`);
+  }
+}
+
 if (failures.length > 0) {
   console.error(`FAILED ${file}`);
   for (const failure of failures) console.error(`  - ${failure}`);
   process.exit(1);
 }
 console.log(`OK ${file}`);
-console.log(`  entries=${entries.length} slides=${slides.length} deflated=${entries.length - stored.length}`);
+console.log(
+  `  entries=${entries.length} slides=${slides.length} charts=${chartParts.length} deflated=${entries.length - stored.length}`,
+);

@@ -142,9 +142,30 @@
 
 ## 6. 导出行为（必读）
 
-- **自由模式**：导出 `.pptx` 时，host 会用 ECharts SSR 把每个图表按 frame 尺寸渲染成 **SVG 图片** 嵌入 PPTX（`ppt/media/chartN.svg`）。PowerPoint 2016+ / 较新 WPS 可直接显示；很老的 Office 版本可能不渲染，导出结果里会有对应 warning。
-- **模板模式**：导出走「克隆 `source.pptx` 回填」管线，图表 layer 只在工作台显示，**不会进入导出的 PPTX**。模板模式需要图表时，优先使用模板已有的图表位；新增图表请改用自由模式。
-- 导出后建议在工作台「预览播放 / 放映」里再确认一次，再交给用户。
+图表**不再转成图片**。导出时 C# 的 `Charts/NativeChart.cs` 把同一份 `option` 直接写成 PowerPoint 原生图表：
+`ppt/charts/chartN.xml`（DrawingML）+ 内嵌 `ppt/embeddings/*.xlsx` + 幻灯片上的 `p:graphicFrame`。
+所以在 PowerPoint 里可以双击图表「编辑数据」、改图表类型、改配色——和手插的图表一样。
+
+| ECharts `series[].type` | 导出为 | 说明 |
+| --- | --- | --- |
+| `bar` | 柱形/条形图 | `yAxis` 是类目轴时自动横向；`stack` → 堆积 |
+| `line` | 折线图 | `smooth: true` → 平滑线 |
+| `line` + `areaStyle` | 面积图 | |
+| `pie`（无内径） | 饼图 | 每个扇区按 `color`/主题色上色 |
+| `pie`（`radius` 有内径） | 环形图 | 内径换算成 `holeSize` |
+| `scatter` | 散点图 | `data: [[x,y], …]` |
+| `radar` | 雷达图 | `indicator[].max` 变成轴上限 |
+| `gauge` | **近似**：环形图（值 + 剩余灰环） | 导出 warnings 会提示「近似」 |
+| `funnel` | **近似**：横向条形图 | 导出 warnings 会提示「近似」 |
+| 其它 | **不导出**，返回 warning | 要支持就得先在插件与 CLI 两侧扩展 |
+
+会一起带到 PPT 里的样式：标题文字/字号、图例显示与位置、坐标轴标签字号、Y 轴 min/max、轴名、
+数值格式（`"{value}%"` → `0%`）、数据标签显隐/字号、系列颜色；数据标签**位置**只有柱/折线/散点会生效
+（饼图、环形、面积、雷达用 PowerPoint 默认位置——带位置元素会导致文件打不开）。
+不会带过去的：`grid` 边距、`tooltip`、`dataZoom`、`markLine`/`markPoint`/`visualMap`、渐变/阴影/3D。
+**原生图表的外观与 ECharts 不可能像素级一致**，排版细节交给 PowerPoint。
+
+**导出前先在浏览器里确认**：工作台选中图表块，右侧 `ChartInspector` 会按当前 series 类型给出可编辑项（数据表、标题、图例、坐标轴、数据标签、配色、饼图内径/雷达上限/仪表盘量程/漏斗排序、以及原始 JSON 兜底）。改完画布即时刷新，保存后再导出。
 
 ---
 
@@ -153,7 +174,7 @@
 1. 工作台里图表显示「图表配置无效」：先看浏览器 Console 的 ECharts 报错。
 2. 检查 `option` 是不是合法 JSON、`series[].type` 是否在支持列表里、`xAxis/yAxis` 是否与系列类型匹配（例如饼图不需要坐标轴）。
 3. 图表空白或字号极小：检查 frame 尺寸、`grid` 边距、字号是否按 1920 画布设置。
-4. 导出后 PowerPoint 里没有图表：看导出 warnings 是否提示渲染失败；确认是自由模式。
+4. 导出后 PPT 里没有图表或图表是空的：看导出结果的 `warnings`（类型不支持 / 没有数据点会写在这里）；`charts` 计数应等于图表块数量。报告缺陷时附上 `node scripts/verify-pptx.mjs <file>` 的输出。
 5. **以上都解决不了，直接查 ECharts 官网**：
    - 配置项手册：<https://echarts.apache.org/zh/option.html>
    - 官方示例（可直接对照改）：<https://echarts.apache.org/examples/zh/index.html>

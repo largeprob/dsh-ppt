@@ -6,12 +6,14 @@ import {
   chartLayer,
   textLayer,
   type Block,
+  type ChartLayer,
   type Paint,
   type TextAlign,
   type TextStyle,
 } from "../lib/structure";
 import type { BlockPatch } from "../lib/editor";
 import type { EffectCatalog } from "../lib/animations";
+import { ChartInspector } from "./ChartInspector";
 
 type Props = {
   block: Block | null;
@@ -80,8 +82,7 @@ function paintLabel(paint: Paint | undefined): string {
 }
 
 /** Series types of a chart block, e.g. `bar · line`, for the inspector header. */
-function chartSeriesLabel(block: Block): string | null {
-  const chart = chartLayer(block);
+function chartSeriesLabel(chart: ChartLayer | null): string | null {
   if (!chart) return null;
   const series = chart.option?.series;
   const items = Array.isArray(series) ? series : series ? [series] : [];
@@ -95,7 +96,8 @@ export function Inspector({ block, pageIndex, index, catalog, onPatch, onPatchTe
   if (!block) return null;
 
   const text = textLayer(block);
-  const chartSeries = chartSeriesLabel(block);
+  const chart = chartLayer(block);
+  const chartSeries = chartSeriesLabel(chart);
   const style = text ? resolveStyle(text) : null;
   const preview = plainText(block).replace(/\s+/g, " ").trim();
   const fillHex = solidHex(block.fill);
@@ -222,6 +224,15 @@ export function Inspector({ block, pageIndex, index, catalog, onPatch, onPatchTe
           <span className="dim">垂直</span>
         </label>
       </div>
+
+      {chart ? (
+        <ChartInspector
+          layer={chart}
+          onChange={(next) =>
+            onPatch({ content: (block.content ?? []).map((layer) => (layer === chart ? next : layer)) })
+          }
+        />
+      ) : null}
 
       {text && style ? (
         <div className="insp-row">

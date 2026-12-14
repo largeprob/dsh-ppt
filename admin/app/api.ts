@@ -70,6 +70,14 @@ export function exportCreation(workspace: string, creationId: string, outPath?: 
   });
 }
 
+/** Opens the exported file's folder in Explorer/Finder (the host launches it, the browser cannot). */
+export function revealExport(workspace: string, path: string) {
+  return request<{ ok: boolean; path: string }>(
+    `${BASE}/reveal?workspace=${encodeURIComponent(workspace)}&path=${encodeURIComponent(path)}`,
+    { method: "POST" },
+  );
+}
+
 export function askAgent(sessionId: string | undefined, prompt: string) {
   return request<{ ok: boolean; fallback?: string; message?: string }>(`${BASE}/ask`, {
     method: "POST",

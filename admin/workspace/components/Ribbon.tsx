@@ -10,6 +10,7 @@ import {
   type SlideEffect,
   type VisualEffect,
 } from "../lib/animations";
+import { CHART_KIND_LABEL, CHART_KINDS, type ChartKind } from "../lib/chart-option";
 
 export type RibbonTab = "file" | "home" | "insert" | "animation" | "visual" | "transition";
 
@@ -106,6 +107,7 @@ type Props = {
   onInsertImage: () => void;
   onInsertVideo: () => void;
   onInsertShape: (shape: "rect" | "ellipse" | "line") => void;
+  onInsertChart: (kind: ChartKind) => void;
   elementEffect: ElementEffect | null;
   onElementEffect: (effect: ElementEffect | null) => void;
   onElementTiming: (patch: { durationMs?: number; delayMs?: number; trigger?: AnimationTrigger; order?: number }) => void;
@@ -267,6 +269,16 @@ export function Ribbon(props: Props) {
               <Group title="媒体">
                 <Big glyph="▣" label="图片" onClick={props.onInsertImage} />
                 <Big glyph="▶" label="视频" onClick={props.onInsertVideo} />
+              </Group>
+              <Group title="图表">
+                <Big glyph="▤" label="图表" onClick={() => props.onInsertChart("bar")} />
+                <div className="rib-row">
+                  {CHART_KINDS.map((kind) => (
+                    <button key={kind} type="button" className="rib-btn" onClick={() => props.onInsertChart(kind)}>
+                      {CHART_KIND_LABEL[kind]}
+                    </button>
+                  ))}
+                </div>
               </Group>
               <Group title="形状">
                 <div className="rib-row">

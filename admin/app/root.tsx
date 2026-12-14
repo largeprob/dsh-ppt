@@ -37,10 +37,13 @@ const NAV: Array<{ id: AdminRoute; label: string }> = [
 export default function Root({
   route,
   onNavigate,
+  overlay,
   children,
 }: {
   route: AdminRoute;
   onNavigate: (route: AdminRoute) => void;
+  /** Panel-wide slot outside `.aip-main`, so modals stay centred no matter how far the page scrolled. */
+  overlay?: ReactNode;
   children: ReactNode;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
@@ -143,6 +146,7 @@ export default function Root({
         </div>
       </aside>
       <main className="aip-main">{children}</main>
+      {overlay}
     </div>
   );
 }

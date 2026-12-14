@@ -521,9 +521,17 @@ export function ElementView({
   };
 
   const handleDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!interactive || !onStartEdit || !text) return;
-    event.stopPropagation();
-    onStartEdit(block);
+    if (!interactive) return;
+    if (text && onStartEdit) {
+      event.stopPropagation();
+      onStartEdit(block);
+      return;
+    }
+    // A chart has no text to edit: a double click just keeps it selected.
+    if (chart && onSelect) {
+      event.stopPropagation();
+      onSelect(block);
+    }
   };
 
   const handleContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {

@@ -5,8 +5,8 @@ import { join, resolve } from "node:path";
 import { resolveCli, runCli } from "./cli.js";
 import { checkForUpdate } from "./update.js";
 import { readCover } from "./cover.js";
+import { revealInFileManager } from "./reveal.js";
 import { readDeckDocument, saveMediaBytes, resolveMediaFile, writeDeckDocument } from "./deckfile.js";
-import { buildPptxFromDeck } from "./pptx-build.js";
 import { RESOURCES } from "./paths.js";
 import {
   createCreation,
@@ -195,24 +195,8 @@ export function registerRoutes(ctx: any, config: PluginConfig): Array<() => void
           : join(creationDir, `${body.creationId}.pptx`);
         if (!outPath) throw new Error("导出路径必须位于工作区内");
 
-        const hasMaster = [join(creationDir, "source.pptx"), join(creationDir, "deck", "source.pptx")].some((file) => existsSync(file));
-
-        if (!hasMaster) {
-          // Freedom-mode decks have no PowerPoint master: build a native deck from the JSON itself.
-          const built = await buildPptxFromDeck(join(creationDir, "deck"), outPath);
-          await markExported(creationDir, outPath);
-          send(response, 200, {
-            ok: true,
-            path: outPath,
-            pages: built.pages,
-            texts: 0,
-            images: 0,
-            warnings: built.warnings,
-            mode: "built",
-          });
-          return;
-        }
-
+        // All .pptx authoring lives in the C# CLI: it clones source.pptx when the creation has a master
+        // and builds the deck from JSON when it does not. Charts are native parts on both paths.
         const cli = resolveCli(config.cliPath);
         if (!cli) throw new Error("找不到 pptx2html 可执行文件（在设置里指定路径）");
 
@@ -225,11 +209,32 @@ export function registerRoutes(ctx: any, config: PluginConfig): Array<() => void
         send(response, 200, {
           ok: true,
           path: outPath,
+          mode: result.json.mode ?? "cloned",
           pages: result.json.pages ?? 0,
           texts: result.json.texts ?? 0,
           images: result.json.images ?? 0,
+          charts: result.json.charts ?? 0,
           warnings: result.json.warnings ?? [],
         });
+      } catch (error) {
+        send(response, 400, { ok: false, message: messageOf(error) });
+      }
+    })();
+  });
+
+  // Reveal an exported file in Explorer/Finder. The web page cannot do it, so the host does; only
+  // paths inside the workspace are accepted.
+  route(`${PREFIX}/reveal`, (request, response) => {
+    void (async () => {
+      try {
+        const url = new URL(request.url, "http://localhost");
+        const workspace = requireWorkspace(url);
+        const dirs = dirsFor(workspace, config);
+        const target = inside(dirs.root, url.searchParams.get("path") ?? "");
+        if (!target) throw new Error("路径必须位于工作区内");
+        if (!existsSync(target)) throw new Error("文件不存在，可能已被移动或删除");
+        revealInFileManager(target);
+        send(response, 200, { ok: true, path: target });
       } catch (error) {
         send(response, 400, { ok: false, message: messageOf(error) });
       }

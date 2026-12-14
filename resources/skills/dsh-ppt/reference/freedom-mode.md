@@ -107,7 +107,7 @@ creations/<slug>/deck/
 ### A4. 填充真实数据
 
 - 逐页用真实文案替换占位文字，保留字号 / 行距 / 对齐 / 文本框宽度；放不下就**缩短文案或拆行**，不要把正文压到 24px 以下；
-- 图表：用 `content: [{ "type": "chart", "option": { … } }]`（ECharts option），工作台按 SVG 矢量渲染、导出时作为 SVG 图片嵌入。写法、字号/配色规范与导出限制见 [echarts-charts.md](echarts-charts.md)；**遇到配置问题以 ECharts 官网 <https://echarts.apache.org/zh/index.html> 为准**。不要再用几何块手工拼图表，也不要把图表截图成 PNG；
+- 图表：用 `content: [{ "type": "chart", "option": { … } }]`（ECharts option），工作台按 ECharts 矢量渲染，导出时写成 **PowerPoint 原生图表**（可双击「编辑数据」；`gauge`/`funnel` 用环形/条形近似）。写法、字号/配色规范与导出映射见 [echarts-charts.md](echarts-charts.md)；**遇到配置问题以 ECharts 官网 <https://echarts.apache.org/zh/index.html> 为准**。不要再用几何块手工拼图表，也不要把图表截图成 PNG；
 - 图片：真实图放 `deck/media/`，同名覆盖占位图；保持宽高比，裁切用 `fill.rect` 的 l/t/r/b；
 - 数字口径、单位、日期、姓名必须与用户提供的一致；全篇统一；
 - 需要多轮迭代时，只改对应页的 JSON，不要重排页序（页序就是 `pages` 数组顺序）。

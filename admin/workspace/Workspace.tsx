@@ -27,6 +27,7 @@ import {
 } from "./lib/structure";
 import {
   alignBlock,
+  createChartBlock,
   createImageBlock,
   createShapeBlock,
   createTextBlock,
@@ -47,6 +48,7 @@ import {
   type Align,
   type BlockPatch,
 } from "./lib/editor";
+import type { ChartKind } from "./lib/chart-option";
 import {
   fallbackCatalog,
   normalizeCatalog,
@@ -640,6 +642,14 @@ export default function WorkspaceView({
     [deck, insert],
   );
 
+  const onInsertChart = useCallback(
+    (kind: ChartKind) => {
+      if (!deck) return;
+      insert(createChartBlock(deck, kind));
+    },
+    [deck, insert],
+  );
+
   const pickMedia = useCallback(
     async (file: File, mode: "image" | "video" | "replace") => {
       if (!deck) return;
@@ -912,6 +922,7 @@ export default function WorkspaceView({
         onInsertImage={() => imageInputRef.current?.click()}
         onInsertVideo={() => videoInputRef.current?.click()}
         onInsertShape={onInsertShape}
+        onInsertChart={onInsertChart}
         elementEffect={currentElementEffect}
         onElementEffect={onElementEffect}
         onElementTiming={onElementTiming}

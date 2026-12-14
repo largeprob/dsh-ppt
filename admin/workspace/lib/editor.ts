@@ -1,10 +1,12 @@
 import {
   aabb,
+  chartLayer,
   imageLayer,
   paintObject,
   textLayer,
   videoLayer,
   type Block,
+  type ChartLayer,
   type Deck,
   type Frame,
   type ImageLayer,
@@ -14,6 +16,7 @@ import {
   type TextRun,
   type TextStyle,
 } from "./structure";
+import { CHART_KIND_LABEL, defaultChartOption, type ChartKind } from "./chart-option";
 import {
   normalizeTimeline,
   withParams,
@@ -265,6 +268,29 @@ export function createVideoBlock(src: string, deck: Deck): Block {
     frame: { x: round((deck.canvas.w - w) / 2 + offset), y: round((deck.canvas.h - h) / 2 + offset), w, h },
     content: [{ type: "video", src }],
   };
+}
+
+/** A centred 1200×640 chart block; the option is sized for the 1920×1080 canvas, not the frame. */
+export function createChartBlock(deck: Deck, kind: ChartKind): Block {
+  const w = Math.min(1200, deck.canvas.w);
+  const h = Math.min(640, deck.canvas.h);
+  return {
+    id: newBlockId(),
+    name: CHART_KIND_LABEL[kind],
+    frame: { x: round((deck.canvas.w - w) / 2), y: round((deck.canvas.h - h) / 2), w, h },
+    content: [{ type: "chart", option: defaultChartOption(kind) }],
+  };
+}
+
+/** Replaces the block's chart layer (or adds one), leaving every other layer untouched. */
+export function setChartLayer(deck: Deck, pageIndex: number, blockId: string, layer: ChartLayer): Deck {
+  const block = pageAt(deck, pageIndex)?.blocks.find((item) => item.id === blockId);
+  if (!block) return deck;
+  const existing = chartLayer(block);
+  const content: Block["content"] = existing
+    ? (block.content ?? []).map((item) => (item === existing ? layer : item))
+    : [...(block.content ?? []), layer];
+  return patchBlock(deck, pageIndex, blockId, { content });
 }
 
 export function createShapeBlock(deck: Deck, shape: "rect" | "ellipse" | "line"): Block {

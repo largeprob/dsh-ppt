@@ -3,7 +3,6 @@ import { join } from "node:path";
 
 import { resolveCli, runCli } from "./cli.js";
 import { createCreation, dirsFor, ensureDirs, inside, listCreations, listTemplates, markExported, writeWorkspaceManifest } from "./store.js";
-import { buildPptxFromDeck } from "./pptx-build.js";
 
 interface Config {
   templatesDir?: string;
@@ -120,7 +119,7 @@ export function registerTools(ctx: ToolContext, config: Config): Array<() => voi
   tool({
     name: "dsh_ppt_export",
     description:
-      "Export a creation as a native .pptx by cloning its source.pptx and replacing text/images from the deck JSON.",
+      "Export a creation as a native .pptx. The pptx2html CLI writes it: it clones source.pptx and replaces text/images when the creation has a master, and builds the deck from JSON when it does not. Charts are written as native, editable PowerPoint charts either way.",
     parameters: {
       creationId: { type: "string", description: "Creation id from dsh_ppt_templates." },
       outPath: { type: "string", description: "Optional absolute output path inside the workspace." },
@@ -138,19 +137,21 @@ export function registerTools(ctx: ToolContext, config: Config): Array<() => voi
       const out = args.outPath ? inside(dirs.root, args.outPath) : join(creationDir, `${args.creationId}.pptx`);
       if (!out) throw new Error("导出路径必须位于工作区内");
 
-      const hasMaster = [join(creationDir, "source.pptx"), join(creationDir, "deck", "source.pptx")].some((file) => existsSync(file));
-      if (!hasMaster) {
-        const built = await buildPptxFromDeck(join(creationDir, "deck"), out);
-        await markExported(creationDir, out);
-        return { ok: true, path: out, pages: built.pages, warnings: built.warnings, mode: "built" };
-      }
-
+      // All .pptx authoring lives in the C# CLI; the plugin only passes paths and reports the result.
       const cli = resolveCli(config.cliPath);
-      if (!cli) throw new Error("找不到 pptx2html 可执行文件");
+      if (!cli) throw new Error("找不到 pptx2html 可执行文件（在设置里指定路径）");
       const result = await runCli(cli, ["pptx", creationDir, "-o", out, "--json"], workspace);
       if (!result.ok) throw new Error(result.stderr.trim() || "导出失败");
       await markExported(creationDir, out);
-      return { ok: true, path: out, pages: result.json?.pages ?? 0, warnings: result.json?.warnings ?? [] };
+      const json = result.json ?? {};
+      return {
+        ok: true,
+        path: out,
+        mode: json.mode ?? "cloned",
+        pages: json.pages ?? 0,
+        charts: json.charts ?? 0,
+        warnings: json.warnings ?? [],
+      };
     },
   });
 

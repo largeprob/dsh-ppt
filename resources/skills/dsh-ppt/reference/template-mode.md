@@ -94,8 +94,9 @@ dsh_ppt_create({ templateId: "<id>", name: "<成品标题>" })
 
 #### B4.3 图表 / 数据
 
-- 模板里若有图表形状：把数据以文本块替换（数字、标签），或把图表渲成 PNG 覆盖对应的 `media/` 文件；
-- 模板里没有图表形状：不要指望新增图表块会进入导出——模板模式导出克隆 `source.pptx`，`chart` layer 只在工作台渲染、不会写进 PPTX。改为在已有「数据页」版式里用文本 + 现有形状表达，或明确告知用户「该模板没有图表版式，需要真图表请改用自由模式」。图表写法见 [echarts-charts.md](echarts-charts.md)（以 ECharts 官网 <https://echarts.apache.org/zh/index.html> 为准）。
+- 模板里**已有图表形状**：优先把数据以文本块替换（数字、标签）；也可以新增一个 `chart` layer——导出会把它写成一张原生可编辑图表，浮在母版形状之上。
+- 模板里**没有图表形状**：直接加 `content: [{ "type": "chart", "option": { … } }]`。导出（`pptx2html pptx`）会在该页追加一张原生 PowerPoint 图表（可双击「编辑数据」），不再被丢弃。位置用 `frame` 摆好，并确认它没有压住母版的标题/装饰。
+- 图表写法、字号/配色规范与导出映射（`gauge`/`funnel` 为近似）见 [echarts-charts.md](echarts-charts.md)（以 ECharts 官网 <https://echarts.apache.org/zh/index.html> 为准）。
 
 #### B4.4 页数以需求为准（不是模板页数）
 

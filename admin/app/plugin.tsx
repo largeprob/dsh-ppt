@@ -1,6 +1,6 @@
-import { Component, useState, type ReactNode } from "react";
+import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { AdminProvider, type AdminRoute } from "./context";
+import { AdminProvider, type AdminRoute, type OverlayApi } from "./context";
 import Root from "./root";
 import CreationsPage from "./routes/creations";
 import SettingsPage from "./routes/settings";
@@ -45,7 +45,22 @@ class PanelErrorBoundary extends Component<{ children: ReactNode }, { error: Err
 /** The panel body: plain React state navigation so it runs on any host React version. */
 export function AdminApp({ workspace, sessionId, inputActions }: AdminAppProps) {
   const [route, setRoute] = useState<AdminRoute>("creations");
+  const [overlayNode, setOverlayNode] = useState<ReactNode>(null);
   const Page = PAGES[route];
+
+  // Stable identity so pages can render modals through the context without re-render loops.
+  const overlay = useMemo<OverlayApi>(
+    () => ({
+      show: (node: ReactNode) => setOverlayNode(node),
+      hide: () => setOverlayNode(null),
+    }),
+    [],
+  );
+
+  // A dialog belongs to the page that opened it; navigating away must not leave it floating.
+  useEffect(() => {
+    setOverlayNode(null);
+  }, [route]);
 
   const insertIntoComposer = (text: string): boolean => {
     const actions = inputActions;
@@ -67,8 +82,8 @@ export function AdminApp({ workspace, sessionId, inputActions }: AdminAppProps) 
 
   return (
     <PanelErrorBoundary>
-      <AdminProvider value={{ workspace, sessionId, navigate: setRoute, openCreateDraft, openTemplateDraft }}>
-        <Root route={route} onNavigate={setRoute}>
+      <AdminProvider value={{ workspace, sessionId, navigate: setRoute, openCreateDraft, openTemplateDraft, overlay }}>
+        <Root route={route} onNavigate={setRoute} overlay={overlayNode}>
           <Page />
         </Root>
       </AdminProvider>

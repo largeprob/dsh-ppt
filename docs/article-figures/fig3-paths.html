@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1200px;height:760px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#F6F7FB;color:#111827;padding:52px 56px}
+  h1{font-size:42px;font-weight:800;margin-bottom:8px}
+  .sub{font-size:22px;color:#64748B;margin-bottom:30px}
+  .table{display:grid;grid-template-columns:200px 1fr 130px 110px 300px;gap:0 18px;align-items:center}
+  .head{font-size:20px;color:#94A3B8;font-weight:600;padding:0 0 12px 4px}
+  .row{display:contents}
+  .cell{font-size:23px;line-height:1.35;padding:18px 14px;background:#fff;border-radius:16px;box-shadow:0 6px 18px rgba(30,58,138,.06);margin-bottom:12px}
+  .name{font-weight:800;color:#1E3A8A}
+  .pick .cell{background:#EEF3FF;box-shadow:0 8px 22px rgba(37,99,235,.16)}
+  .pick .name{color:#2563EB}
+  .tag{display:inline-block;font-size:20px;font-weight:700;padding:3px 12px;border-radius:999px;background:#F1F5F9;color:#475569}
+  .pick .tag{background:#2563EB;color:#fff}
+</style></head><body>
+<h1>我试过的四条路</h1>
+<div class="sub">以下是我的实际体验，不是跑分</div>
+<div class="table">
+  <div class="head">路径</div><div class="head">做法</div><div class="head">稳定性</div><div class="head">成本</div><div class="head">产出</div>
+
+  <div class="row">
+    <div class="cell name">白话生成</div>
+    <div class="cell">直接让模型写整套版式与内容</div>
+    <div class="cell"><span class="tag">低</span></div>
+    <div class="cell"><span class="tag">低</span></div>
+    <div class="cell">一眼 AI 的版式</div>
+  </div>
+  <div class="row">
+    <div class="cell name">图片生成</div>
+    <div class="cell">先用图像模型出页面图，再转成幻灯片</div>
+    <div class="cell"><span class="tag">中</span></div>
+    <div class="cell"><span class="tag">高</span></div>
+    <div class="cell">受模型能力与一致性限制</div>
+  </div>
+  <div class="row">
+    <div class="cell name">骨架生成</div>
+    <div class="cell">先出 HTML 骨架，再上色、转译成 deck</div>
+    <div class="cell"><span class="tag">中</span></div>
+    <div class="cell"><span class="tag">中</span></div>
+    <div class="cell">需要设计样例，否则版式漂移</div>
+  </div>
+  <div class="row pick">
+    <div class="cell name">模板生成</div>
+    <div class="cell">用已有 .pptx 模板做槽位回填，只改内容</div>
+    <div class="cell"><span class="tag">高</span></div>
+    <div class="cell"><span class="tag">低</span></div>
+    <div class="cell">原生可交付 .pptx</div>
+  </div>
+</div>
+</body></html>

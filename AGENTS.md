@@ -16,13 +16,16 @@ DSH 右侧栏插件「DSH-PPT」：导入 `.pptx` 生成模板，从模板创建
 ## 目录结构
 
 ```
+go2ppt/
+├── dsh-ppt/             # 本插件（下面的目录结构都相对这里）
+└── ppt-to-ppt/          # .NET 解决方案：唯一写 .pptx 的地方（AOT CLI + Core 图表/构建器）
 plugin/dsh-ppt/
 ├── src/host/            # Host 插件：index / routes / tools / skill / cli / store
 ├── src/client/          # Client 插件：注册右侧 guide 标签、正文槽、标题槽
 ├── admin/app/           # 管理端 UI（React，跑在宿主 React 上）
-├── admin/workspace/     # 从 web/ 移植的完整工作台（SlideView/ElementView/Inspector/Ribbon/Presenter）
+├── admin/workspace/     # 从 web/ 移植的完整工作台（SlideView/ElementView/Inspector/ChartInspector/Ribbon/Presenter）
 ├── resources/dbjson/    # 效果目录（/dsh-ppt/api/effects 读取）
-├── bundled-bin/win-x64/ # AOT CLI + data/design + profiles
+├── bundled-bin/win-x64/ # AOT CLI + data/design + profiles（由 ppt-to-ppt 发布产出）
 ├── resources/skills/    # 内置 skills：每个子目录一个 SKILL.md（自动发现，可放多个）
 ├── lib/                 # tsdown 构建产物（不手改）
 ├── cordis.patch.yml
@@ -36,9 +39,20 @@ cd plugin/dsh-ppt
 npm install
 npx tsc --noEmit      # 类型检查
 npx tsdown            # 构建 lib/index.js + lib/client.js
+
+# 改了 ppt-to-ppt 里的 C#（图表/构建器/CLI）后：
+cd ..\ppt-to-ppt
+dotnet build PPTXToHTML.slnx
+dotnet test  PPTXToHTML.slnx          # 含 Conformance：对导出的 pptx 跑 OpenXmlValidator
+cd ..\dsh-ppt
+node scripts/publish-cli.mjs --project ../ppt-to-ppt/src/PPTXToHTML.Cli/PPTXToHTML.Cli.csproj --rid win-x64
+node scripts/verify-pptx.mjs <导出的.pptx>
+# 真正的验收：用装好的 PowerPoint 打开一次（Windows + Office）
+powershell -NoProfile -File scripts/smoke-pptx-open.ps1 -Path <导出的.pptx> -ExpectSlides 4 -ExpectCharts 7
 ```
 
-- 构建后确认 `lib/client.js` 的 `require(...)` 只有 `react` 与 `react/jsx-runtime`；出现其它宿主包说明 external 配置被改坏。
+- 构建后确认 `lib/client.js` 的 `require(...)` 只有 `react` 与 `react/jsx-runtime`；出现其它宿主包说明 external 配置被改坏。`lib/index.js` 里不应再出现 `echarts` / `zrender`（导出不再在 Node 侧渲染图表）。
+- `publish-cli.mjs` 会用 `dotnet publish -p:PublishAot=true` 覆盖 `bundled-bin/<rid>/`，并在结束时删除插件目录下的 `.tmp/`——不要把测试样本放那里。macOS 的二进制只能在 macOS 上发布（NativeAOT 不能跨 OS 编译）。
 - 面板插图由 `scripts/gen-assets.mjs` 在构建前内联成 data URL（`admin/app/assets.generated.ts`），**不要**为图片新增 HTTP 路由：之前的 `/dsh-ppt/api/asset` 在面板里取不到图，导致整个 UI 都是破图。
 - 进入动画 `IntroOverlay` + `intro.css` 从参考稿移植：鲸鱼 sprite（`breach-sheet.png`，12 列 × 137 帧）画在 canvas 上，4.7s 自动结束、0.78s 淡出，用 `sessionStorage` 保证每个浏览器会话只播一次；遮罩是 `.aip` 内的 `absolute`，不要改成 `fixed`。
 - 客户端产物格式固定为 `window.__ModuleLoader__.load({ id: "<package.json 的 name>", factory })`，由 tsdown 的 banner/footer 生成；**id 必须等于包名**（宿主按包名注册/校验模块），改包名后重新构建即自动跟随，不要手写 `dsh-ppt`。
@@ -51,7 +65,10 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 目录缓存：`/state`、`dsh_ppt_templates`、保存设置都会把解析后的路径写入 `<workspace>/.dsh-ppt/dirs.json`（`workspace/root/templates/creations` + 配置相对值）；skill 读这个文件或调工具拿路径，**不要**在 skill 里硬编码 `dsh-ppt-out/...`。
 - 自由模式与辅助视觉必须从 `resources/skills/dsh-ppt/tels/配色/`（38 组色卡：绿色系 12、渐变系 8、商务系 9、校园系 9）与 `resources/skills/dsh-ppt/tels/排版/`（66 个自包含 HTML 骨架：01–15 由原参考图转换、16–65 新增 50 种；`index.html` 可预览，骨架由 `scripts/gen-layout-skeletons.mjs` 生成）挑参考图交给 `screenshot-to-html` 融合，并在简报里强调关键词「质感」；两目录的清单都在各自 README 里。最终产物始终是 HTML 幻灯片（1920×1080 页面），不是海报/落地页。
 - `dsh-ppt` 的 SKILL.md 只保留入口与模式索引；A（自由设计）/ B（套模板）详细流程分别在 `resources/skills/dsh-ppt/reference/freedom-mode.md` 与 `template-mode.md`，改流程改这两份。
-- 同源路由：`state / import / creation / export / ask / deck / delete / cover / browse / template/structure / template/media / effects / update / settings`，全部在 `src/host/routes.ts`。
+- 同源路由：`state / import / creation / export / reveal / ask / deck / delete / cover / browse / template/structure / template/media / effects / update / settings`，全部在 `src/host/routes.ts`。
+- `reveal` 供「导出成功」弹窗的「打开文件」按钮使用：浏览器不能拉起资源管理器，所以由 host `src/host/reveal.ts` 在**同一台机器**上用 `explorer.exe /select,<path>`（macOS `open -R`、Linux `xdg-open`）打开所在文件夹并选中文件；路径必须经 `inside(dirs.root, path)` 校验，越界拒绝。导出成功不再用页面内联提示，改为模态窗（`admin/app/components/ExportSuccessModal.tsx`，经 `OverlayApi` 渲染到 `.aip` 里、`.aip-main` 之外——`.aip-main` 是滚动容器且带 `container-type`，弹窗挂进去会被滚走）。
+- 弹窗不要用 `autoFocus`：浏览器会给按钮画一圈黑色默认焦点框（实测很难看）；键盘可达性用 `.aip-export-actions .aip-btn:focus-visible` 的紫色外圈即可。
+- `.preview/` 是开发用的可视预览脚手架（真实组件 + mock 接口，`npx tsdown --config .preview/tsdown.preview.ts` 后生成 `.preview/dist/app.js`，用无头 Chrome 打开 `.preview/app.html` 截图）；不参与打包，改 UI 时可用来先看效果。
 - 工作台（`admin/workspace/`）是 `web/app` 的移植：组件与 `lib/{structure,editor,animations,fonts}` 从 web 复制，`app.css` + `editor.css` 用前缀器作用域到 `.dsh-ppt-workspace`，**不要**直接 import web 的原始 CSS（含 `@import "tailwindcss"`）。
 - 顶栏与 ribbon 的产品化视觉在 `admin/workspace/chrome.css`（在 `editor.css` 之后引入，用更高特异性覆盖）；文件页的「导出结构包 / 导出模板」已从 Ribbon 移除。
 - 工作台数据走 `template/structure`（GET 组装 index+pages，PUT 拆回 slides）、`template/media`（读写模板 `media/`）、`effects`（打包的 dbjson）。
@@ -60,10 +77,10 @@ npx tsdown            # 构建 lib/index.js + lib/client.js
 - 模板卡片展示真实元数据（名称/页数/体积/更新时间/是否含母版），点击卡片进入 `TemplateWorkspace`（返回、页列表缩略图、大图预览、使用此模板、删除）。「我的创作」卡片同样可点开工作台：`DeckWorkspace kind="creation"`，工作台 api/media 会带 `&kind=creation`，Host 路由据此读 `creations/<id>/deck`。
 - 「我的创作 → 立即创建」与模板卡片「→ 使用此模板」都用宿主注入的标准 prop `inputActions` 往对话框写 skill 指令（优先 `captureInsertion()+insertText()`，否则 `setDraft()`）：前者 `/dsh-ppt 帮我创建PPT`，后者 `/dsh-ppt 使用此模板来创建 PPT` + `模板 ID：<id>`；取不到 `inputActions` 时退化为提示用户手动输入。slot body 必须把该 prop 透传给 `AdminApp`。
 - 工作台放映：Presenter 用页级 timeline 步进机（withSlide 自动、onClick/withPrevious/afterPrevious 逐步），←/→ 可回退并重播；**隐藏步不能提前挂动画类**，否则 click 触发时动画已播完（SlideView/ElementView 只在 hidden=false 时挂 el-anim）。
-- 自由模式导出（src/host/pptx-build.ts）必须满足 PowerPoint 的包形状，否则 OpenXmlValidator 0 错也会弹修复框：[Content_Types].xml 必须是 ZIP 第一个条目、所有条目用 DEFLATE、每页都要有指向 slideLayout1.xml 的 rels、presProps/viewProps/tableStyles/docProps(core+app) 齐全、presentation 里有 theme/presProps/viewProps/tableStyles 关系与 p:defaultTextStyle。改完导出一份真实 deck 后跑 
-pm run verify:pptx -- <file>；不要用 store 方式打包。
-- 导出有两条管线：有 `source.pptx` 时走 CLI 克隆回填；没有母版（自由模式）时走 `src/host/pptx-build.ts` 从 deck JSON 直接构建原生 pptx（文字/纯色形状/图片/纯色背景/图表；渐变与特效退化为纯色并返回 warnings）。两条都在 `/export` 与 `dsh_ppt_export` 里。
-- 图表：deck JSON 的 content layer `{"type":"chart","option":{…ECharts…}}`，浏览器端 `admin/workspace/components/ChartView.tsx` + `admin/workspace/lib/echarts.ts` 用 SVG 渲染；自由模式导出由 `src/host/chart-render.ts` 用 ECharts SSR 渲染成 `ppt/media/chartN.svg` 并以 `p:pic` 嵌入（PowerPoint 2016+）。模板模式导出克隆 source.pptx，**不会**包含新增图表块。图表配置/限制见 `resources/skills/dsh-ppt/reference/echarts-charts.md`，一切以 ECharts 官网文档为准。新增图表类型要同时在 client 与 host 两份注册表里注册。
+- 自由模式构建在 C#（`ppt-to-ppt/src/PPTXToHTML.Core/Pptx/FreeformWriter.cs`）里，必须满足 PowerPoint 的包形状，否则 OpenXmlValidator 0 错也会弹修复框：`[Content_Types].xml` 必须是 ZIP 第一个条目、所有条目用 DEFLATE、每页都要有指向 slideLayout1.xml 的 rels、presProps/viewProps/tableStyles/docProps(core+app) 齐全、presentation 里有 theme/presProps/viewProps/tableStyles 关系与 p:defaultTextStyle。改完导出一份真实 deck 后跑 `node scripts/verify-pptx.mjs <file>`，并在 `ppt-to-ppt` 里跑 `dotnet test`（Conformance 项目会跑 OpenXmlValidator）。
+- **导出只有一条管线，全部在 C# CLI 里**：有 `source.pptx` 时克隆回填，没有时按 deck JSON 构建（文字/纯色形状/图片/纯色背景/图表；渐变与特效退化为纯色并返回 warnings）。插件侧 `/export` 与 `dsh_ppt_export` 只做「找 CLI → 传路径 → 透传 `mode/pages/texts/images/charts/warnings`」，**不要**再在 `src/host` 里加任何 .pptx 构建或 ECharts SSR 代码（`pptx-build.ts` / `chart-render.ts` 已删除，宿主 bundle 不再打包 echarts）。
+- 图表：deck JSON 的 content layer `{"type":"chart","option":{…ECharts…}}`，浏览器端 `admin/workspace/components/ChartView.tsx` + `admin/workspace/lib/echarts.ts` 用 SVG 渲染；导出由 C# 的 `Charts/NativeChart.cs` 把同一份 option 写成**原生可编辑图表**（`ppt/charts/chartN.xml` + 内嵌 xlsx + `p:graphicFrame`）：bar/line/area/pie/doughnut/scatter/radar 直连 DrawingML，gauge/funnel 用环形图/条形图近似并返回 warning。工作台选中图表块时 `ChartInspector.tsx` 按 series 类型给出可编辑项（数据表/标题/图例/坐标轴/数据标签/配色/类型专属 + 原始 JSON 兜底）。新增图表类型要同时改 client 的 `admin/workspace/lib/echarts.ts`、工作台的 `lib/chart-option.ts` 与 C# 的 `Charts/ChartSpec.cs`。图表约定见 `resources/skills/dsh-ppt/reference/echarts-charts.md`，一切以 ECharts 官网文档为准。
+- **PowerPoint 的打开闸门比 schema 严。** `OpenXmlValidator` 0 错、`verify-pptx.mjs` 全绿的文件，PowerPoint 仍可能弹「发现问题，可尝试修复」——本轮就栽在 `c:dLbls` 里的 `c:dLblPos`：pie / doughnut / area / radar 一旦带上它就打不开（官方 schema 允许，PowerPoint 自己也不写），只有 bar / line / scatter / 条形近似 funnel 能用。写这类「规范允许但 PowerPoint 不认」的元素前，先 `scripts/smoke-pptx-open.ps1` 真开一次，别只信 validator。同类坑还包括：`[Content_Types].xml` 必须是首条、饼图标签不要额外塞 `dLblPos`、`p:xfrm` 的 `off/ext` 属于 `a:` 命名空间。
 - 读 deck/meta 的 JSON 时要剥掉 UTF-8 BOM（PowerShell 写出的文件可能带 BOM）。
 - skill 明确禁止任何 PowerPoint/WPS/Keynote 自动化：所有修改只落在 `slides/*.json`，.pptx 只由导出生成。
 - `update` 路由比较本地 `package.json` 版本与 `api.github.com/repos/largeprob/dsh-ppt/releases/latest`（8s 超时、10 分钟缓存），只做“发现”，不自动改 profile。
@@ -76,7 +93,9 @@ pptx2html template <deck.pptx|deck-dir> -o <out-dir> [--name <名称>] [--json]
 pptx2html pptx     <creation-dir> -o <out.pptx> [--pages 1,3] [--json]
 ```
 
-Host 解析 `--json` 的 stdout；stderr 只用于人读日志。
+Host 解析 `--json` 的 stdout；stderr 只用于人读日志。`pptx` 的 JSON 现在返回
+`{ ok, out, mode: "cloned"|"built", pages, texts, images, charts, warnings }`——`mode` 由 CLI 决定
+（有 `source.pptx` 为 `cloned`，否则 `built`），插件不再自己判断走哪条路。
 
 ## 安装与验证
 
@@ -86,5 +105,7 @@ Host 解析 `--json` 的 stdout；stderr 只用于人读日志。
 
 ## 已知限制
 
-- 模板导出是「克隆 `source.pptx` + 替换文字/图片」：不新增母版里没有的形状，不重写动画，长文本可能溢出（以 warnings 返回）。自由模式导出走 JSON 构建器：不支持渐变/阴影/特效（退化为纯色或忽略，返回 warnings），不写动画。
+- 模板导出是「克隆 `source.pptx` + 替换文字/图片 + 追加原生图表」：不新增母版里没有的普通形状（图表除外），不重写动画，长文本可能溢出（以 warnings 返回）。自由模式导出走 JSON 构建器：不支持渐变/阴影/特效（退化为纯色或忽略，返回 warnings），不写动画。
+- 模板模式下新增的图表浮在母版形状之上（追加到 spTree 末尾），不参与母版 z 序重排。
+- 导出依赖 `pptx2html` 可执行文件：自由模式也必须能找到 CLI（`config.cliPath` / `DSH_PPT_CLI` / `bundled-bin/<rid>/`），找不到会明确报错。
 - 页数多于模板时复制最后一个源页；少于模板时裁剪页序。

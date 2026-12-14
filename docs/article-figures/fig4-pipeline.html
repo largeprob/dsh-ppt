@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{width:1200px;height:675px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#F6F7FB;color:#111827;padding:50px 56px;display:flex;flex-direction:column}
+  h1{font-size:40px;font-weight:800;margin-bottom:34px}
+  .flow{display:flex;align-items:center;gap:12px}
+  .node{flex:1;background:#fff;border-radius:18px;padding:20px 14px;text-align:center;box-shadow:0 8px 22px rgba(30,58,138,.08)}
+  .node b{display:block;font-size:23px;margin-bottom:8px;color:#1E3A8A}
+  .node span{font-size:18px;color:#64748B;line-height:1.45}
+  .arrow{flex:0 0 auto;font-size:28px;color:#2563EB}
+  .split{margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .branch{background:#EEF3FF;border-radius:18px;padding:22px 24px}
+  .branch h3{font-size:23px;color:#2563EB;margin-bottom:10px}
+  .branch p{font-size:20px;color:#334155;line-height:1.55}
+  .hint{margin-top:auto;font-size:22px;color:#1E3A8A;font-weight:700}
+</style></head><body>
+<h1>模板模式：材料进，原生 .pptx 出</h1>
+<div class="flow">
+  <div class="node"><b>资料</b><span>文档 / 表格<br>PDF / 聊天记录</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>抽取与计算</b><span>skill 提炼观点<br>算清数据口径</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>模板槽位</b><span>文字 / 图片<br>图表 / 数据位</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>deck JSON</b><span>唯一内容源<br>只改文本与数据</span></div>
+  <div class="arrow">→</div>
+  <div class="node"><b>导出</b><span>确定性生成<br>原生 .pptx</span></div>
+</div>
+<div class="split">
+  <div class="branch"><h3>有母版：克隆回填</h3><p>以 source.pptx 为母版，替换文字与图片槽位，保留版式、母版与动画。</p></div>
+  <div class="branch"><h3>无母版：从 JSON 构建</h3><p>文字、形状、图片、背景与 ECharts 图表（渲染为 SVG）直接构建原生幻灯片。</p></div>
+</div>
+<div class="hint">整个过程只改 deck JSON，不碰 PowerPoint，也不重新设计版式</div>
+</body></html>

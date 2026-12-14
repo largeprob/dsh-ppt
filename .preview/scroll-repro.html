@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>modal-in-scroll-container repro</title>
+    <link rel="stylesheet" href="../admin/app/styles.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #ddd;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      /* A 520px panel, like the DSH right sidebar. */
+      .panel {
+        width: 520px;
+        height: 640px;
+        margin: 20px auto;
+        background: #fff;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px -30px rgba(0, 0, 0, 0.4);
+      }
+      /* .aip has position: relative; .aip-main scrolls and has container-type: inline-size. */
+      .aip {
+        position: relative;
+        display: flex;
+        height: 100%;
+        padding: 14px;
+        box-sizing: border-box;
+      }
+      .aip-main {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+        flex: 1;
+        overflow: auto;
+        container-type: inline-size;
+      }
+      .row {
+        height: 120px;
+        flex: none;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f4f1ff, #ece6ff);
+        display: grid;
+        place-items: center;
+        color: #8b8fa9;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="panel">
+      <div class="aip">
+        <main class="aip-main" id="main">
+          <div class="row">卡片 1</div>
+          <div class="row">卡片 2</div>
+          <div class="row">卡片 3</div>
+          <div class="row">卡片 4</div>
+          <div class="row">卡片 5</div>
+          <div class="row">卡片 6</div>
+
+          <!-- The modal, exactly as the page renders it: last child of the scroll container. -->
+          <div class="aip-modal-mask show">
+            <div class="aip-export-dialog" role="dialog">
+              <div class="aip-export-top">
+                <span class="aip-export-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12.6 10 17.6 19.2 6.8" />
+                  </svg>
+                </span>
+                <div class="aip-export-heading">
+                  <h3>导出成功</h3>
+                  <p>《演示》 · 共 17 页</p>
+                </div>
+                <button type="button" class="aip-export-x">×</button>
+              </div>
+              <div class="aip-export-actions">
+                <button type="button" class="aip-btn aip-btn-ghost">关闭</button>
+                <button type="button" class="aip-btn aip-btn-primary">打开文件</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script>
+      // Simulate the user having scrolled the list before exporting.
+      const main = document.getElementById("main");
+      main.scrollTop = 260;
+    </script>
+  </body>
+</html>

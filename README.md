@@ -153,9 +153,11 @@ dsh plugin --profile web add dsh-ppt-plugin
 ## 平台与已知限制
 
 - 仓库内置 **Windows x64（NativeAOT）** 与 **macOS arm64（自包含）** 两个 CLI；Intel Mac 与 Linux 可用 `node scripts/publish-cli.mjs --project <CLI 项目路径> --rid <rid>` 自行构建后放进 `bundled-bin/<rid>/`，或直接配置 `cliPath` / `DSH_PPT_CLI`。
-- 模板导出是「克隆 `source.pptx` + 替换文字/图片」：不新增母版里没有的形状、不回写动画，长文本可能溢出（以 `warnings` 返回）。
-- 自由模式导出由 deck JSON 构建：支持文字、纯色形状、图片、纯色背景、ECharts 图表（SSR 成 SVG 图片，需 PowerPoint 2016+）；渐变/阴影/特效会退化或忽略。
-- 模板模式导出克隆 `source.pptx`：模板创作里新增的图表块只在工作台显示，不会进入导出的 PPTX。
+- 模板导出是「克隆 `source.pptx` + 替换文字/图片 + 追加原生图表」：不新增母版里没有的普通形状（图表除外）、不回写动画，长文本可能溢出（以 `warnings` 返回）。
+- 所有 `.pptx` 生成都在 C# CLI（`pptx-to-ppt`/`ppt-to-ppt` 解决方案）里：有 `source.pptx` 时克隆回填，没有时按 deck JSON 直接构建（文字、纯色形状、图片、纯色背景、图表；渐变/阴影/特效会退化或忽略）。
+- **图表导出为 PowerPoint 原生可编辑图表**：双击可「编辑数据」，可改图表类型/配色/标签。`bar`/`line`/`area`/`pie`/`doughnut`/`scatter`/`radar` 直连原生类型；`gauge` 用环形图、`funnel` 用条形图近似（导出 `warnings` 会说明）。原生图表外观与浏览器里的 ECharts 不会像素级一致。
+- 工作台选中图表块即可编辑：数据表、标题、图例、坐标轴、数据标签、配色、类型专属项，外加原始 JSON 兜底；「插入」页签可新建 7 种图表。
+- 导出依赖 `pptx2html` 可执行文件（内置 `bundled-bin/<rid>/`，也可配置 `cliPath` / `DSH_PPT_CLI`）；找不到时会明确报错。
 - 面板不会自动刷新外部文件改动：改完内容后重新进入创作或刷新标签页查看最新状态。
 - npm 安装的包支持 DSH 的「检查更新」（有新版本时提示升级）；Git 安装则要求 spec 固定到 40 位 commit 才会显示更新。
 

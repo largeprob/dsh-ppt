@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 
 import { askAgent, deleteItem, exportCreation, loadState, type CreationInfo, type DshPptState } from "../api";
 import { asset, thumb } from "../assets";
+import { ExportSuccessModal } from "../components/ExportSuccessModal";
 import { DeckWorkspace } from "../TemplateWorkspace";
 import { useAdmin } from "../context";
 
@@ -10,7 +11,7 @@ type Sort = "recent" | "oldest" | "name";
 const PAGE_SIZE = 8;
 
 export default function CreationsPage() {
-  const { workspace, sessionId, navigate, openCreateDraft } = useAdmin();
+  const { workspace, sessionId, navigate, openCreateDraft, overlay } = useAdmin();
   const [state, setState] = useState<DshPptState | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
@@ -86,9 +87,22 @@ export default function CreationsPage() {
   const exportOne = (creation: CreationInfo) =>
     run(`export:${creation.id}`, async () => {
       const result = await exportCreation(workspace, creation.id);
-      const warnings = (result.warnings ?? []).length;
-      return `已导出 ${result.pages} 页到 ${result.path}${warnings ? `（${warnings} 条提示）` : ""}`;
+      overlay.show(
+        <ExportSuccessModal
+          workspace={workspace}
+          name={creation.name}
+          path={result.path}
+          pages={result.pages}
+          warnings={(result.warnings ?? []).length}
+          onClose={overlay.hide}
+        />,
+      );
+      // The success state is the dialog, so the page keeps no inline banner for it.
+      return null;
     });
+
+  // The dialog lives in the panel overlay; leaving this page must not leave it floating.
+  useEffect(() => () => overlay.hide(), [overlay]);
 
   const askOne = (creation: CreationInfo) => {
     const pageText = window.prompt(`「${creation.name}」：要改第几页？`, "1");

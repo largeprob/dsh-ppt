@@ -531,3 +531,127 @@
   width: 18px;
   height: 18px;
 }
+
+
+/* --------------------------- chart inspector --------------------------- */
+
+.dsh-ppt-workspace .insp-chart-section {
+  margin-top: 4px;
+  padding-top: 3px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
+}
+
+
+.dsh-ppt-workspace .insp-chart-row {
+  align-items: flex-start;
+  gap: 3px 8px;
+}
+
+
+.dsh-ppt-workspace .insp-chart-label {
+  flex: none;
+  min-width: 46px;
+  color: rgb(255 255 255 / 92%);
+  font-weight: 650;
+}
+
+
+.dsh-ppt-workspace .inspector .chart-name {
+  width: 96px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font: inherit;
+}
+
+
+.dsh-ppt-workspace .chart-series {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+
+.dsh-ppt-workspace .chart-series-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+
+.dsh-ppt-workspace .chart-grid {
+  max-width: 100%;
+  max-height: 168px;
+  overflow: auto;
+  margin: 2px 0;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 4%);
+  scrollbar-width: thin;
+}
+
+
+.dsh-ppt-workspace .chart-grid table {
+  border-collapse: collapse;
+}
+
+
+.dsh-ppt-workspace .chart-grid th {
+  padding: 2px 3px;
+  color: rgb(255 255 255 / 62%);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+
+.dsh-ppt-workspace .chart-grid td {
+  padding: 1px 3px;
+}
+
+
+.dsh-ppt-workspace .chart-grid input {
+  width: 64px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+
+.dsh-ppt-workspace .chart-grid input.chart-name {
+  width: 84px;
+}
+
+
+.dsh-ppt-workspace .chart-json {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 120px;
+  margin-top: 4px;
+  padding: 6px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 6px;
+  background: rgb(0 0 0 / 32%);
+  color: #f2f4f8;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+
+.dsh-ppt-workspace .chart-error {
+  margin-top: 3px;
+  color: #ff8d84;
+  font-size: 11px;
+}
