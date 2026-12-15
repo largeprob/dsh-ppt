@@ -148,21 +148,21 @@
 
 | ECharts `series[].type` | 导出为 | 说明 |
 | --- | --- | --- |
-| `bar` | 柱形/条形图 | `yAxis` 是类目轴时自动横向；`stack` → 堆积 |
-| `line` | 折线图 | `smooth: true` → 平滑线 |
+| `bar` | 柱形/条形图 | `yAxis` 是类目轴时自动横向；`stack` → 堆积；`borderRadius` 不支持（warning） |
+| `line` | 折线图 | `smooth: true` → 平滑线；`step` → 阶梯线 |
 | `line` + `areaStyle` | 面积图 | |
 | `pie`（无内径） | 饼图 | 每个扇区按 `color`/主题色上色 |
 | `pie`（`radius` 有内径） | 环形图 | 内径换算成 `holeSize` |
-| `scatter` | 散点图 | `data: [[x,y], …]` |
+| `scatter` | 散点图（`scatter` 或带 `lineStyle` 的 XY 折线） | `data: [[x,y], …]`；`yAxis.type="category"` 也支持；ROC 曲线的 `lineStyle` 会画成连线 |
 | `radar` | 雷达图 | `indicator[].max` 变成轴上限 |
 | `gauge` | **近似**：环形图（值 + 剩余灰环） | 导出 warnings 会提示「近似」 |
 | `funnel` | **近似**：横向条形图 | 导出 warnings 会提示「近似」 |
 | 其它 | **不导出**，返回 warning | 要支持就得先在插件与 CLI 两侧扩展 |
 
-会一起带到 PPT 里的样式：标题文字/字号、图例显示与位置、坐标轴标签字号、Y 轴 min/max、轴名、
-数值格式（`"{value}%"` → `0%`）、数据标签显隐/字号、系列颜色；数据标签**位置**只有柱/折线/散点会生效
-（饼图、环形、面积、雷达用 PowerPoint 默认位置——带位置元素会导致文件打不开）。
-不会带过去的：`grid` 边距、`tooltip`、`dataZoom`、`markLine`/`markPoint`/`visualMap`、渐变/阴影/3D。
+会一起带到 PPT 里的样式：标题文字/字号、图例显示与位置（**没有 `legend` 选项时不写图例**，与 ECharts 默认一致）、坐标轴标签字号/颜色/线型/名称与轴名、Y 轴 min/max、`grid` 边距（manualLayout）、数值格式（`"{value}%"` → `0"%"`）、数据标签显隐/字号、**逐点颜色**（`itemStyle.color` 或 `color` 数组）、**逐点自定义标签**、系列颜色（缺省用 ECharts 默认色板）、`markLine` 参考线（作为原生线条叠加在图表上）。
+数据标签**位置**只有柱/折线/散点会生效（饼图、环形、面积、雷达用 PowerPoint 默认位置——带位置元素会导致文件打不开）。
+
+不会带过去的：`tooltip`、`dataZoom`、`markPoint`/`visualMap`、渐变/阴影/3D、`borderRadius` 圆角柱。
 **原生图表的外观与 ECharts 不可能像素级一致**，排版细节交给 PowerPoint。
 
 **导出前先在浏览器里确认**：工作台选中图表块，右侧 `ChartInspector` 会按当前 series 类型给出可编辑项（数据表、标题、图例、坐标轴、数据标签、配色、饼图内径/雷达上限/仪表盘量程/漏斗排序、以及原始 JSON 兜底）。改完画布即时刷新，保存后再导出。

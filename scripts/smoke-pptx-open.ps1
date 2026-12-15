@@ -6,12 +6,16 @@
 # this script is the last gate before shipping an export change.
 #
 #   pwsh scripts/smoke-pptx-open.ps1 -Path <file.pptx> [-ExpectCharts 7] [-ExpectSlides 4]
+#        [-ExpectAnimations 20] [-ExpectTransitions 20] [-ExpectMedia 1]
 #
 # Requires Windows + PowerPoint. Exits 0 when the file opens and the expectations match, 1 otherwise.
 param(
     [Parameter(Mandatory = $true)][string]$Path,
     [int]$ExpectCharts = -1,
-    [int]$ExpectSlides = -1
+    [int]$ExpectSlides = -1,
+    [int]$ExpectAnimations = -1,
+    [int]$ExpectTransitions = -1,
+    [int]$ExpectMedia = -1
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,18 +37,31 @@ try {
     $presentation = $app.Presentations.Open((Resolve-Path -LiteralPath $Path).Path, $true, $false, $false)
 
     $charts = 0
+    $animations = 0
+    $transitions = 0
+    $media = 0
     $lines = @()
     for ($i = 1; $i -le $presentation.Slides.Count; $i++) {
         $slide = $presentation.Slides.Item($i)
         $slideCharts = 0
+        $slideMedia = 0
         for ($j = 1; $j -le $slide.Shapes.Count; $j++) {
-            if ($slide.Shapes.Item($j).HasChart -eq -1) { $slideCharts++ }
+            $shape = $slide.Shapes.Item($j)
+            if ($shape.HasChart -eq -1) { $slideCharts++ }
+            try { if ($shape.Type -eq 16) { $slideMedia++ } } catch {}
         }
+        $slideAnimations = 0
+        try { $slideAnimations = $slide.TimeLine.MainSequence.Count } catch {}
+        $hasTransition = $false
+        try { $hasTransition = ($slide.SlideShowTransition.EntryEffect -ne 0) } catch {}
+        if ($hasTransition) { $transitions++ }
         $charts += $slideCharts
-        $lines += "slide ${i}: shapes=$($slide.Shapes.Count) charts=$slideCharts"
+        $animations += $slideAnimations
+        $media += $slideMedia
+        $lines += "slide ${i}: shapes=$($slide.Shapes.Count) charts=$slideCharts media=$slideMedia animations=$slideAnimations transition=$hasTransition"
     }
 
-    Write-Host "OK  $(Split-Path -Leaf $Path)  slides=$($presentation.Slides.Count) charts=$charts"
+    Write-Host "OK  $(Split-Path -Leaf $Path)  slides=$($presentation.Slides.Count) charts=$charts animations=$animations transitions=$transitions media=$media"
     $lines | ForEach-Object { Write-Host "    $_" }
 
     if ($ExpectSlides -ge 0 -and $presentation.Slides.Count -ne $ExpectSlides) {
@@ -54,6 +71,21 @@ try {
 
     if ($ExpectCharts -ge 0 -and $charts -ne $ExpectCharts) {
         Write-Host "FAIL expected $ExpectCharts chart(s)"
+        $failed = $true
+    }
+
+    if ($ExpectAnimations -ge 0 -and $animations -ne $ExpectAnimations) {
+        Write-Host "FAIL expected $ExpectAnimations animation(s)"
+        $failed = $true
+    }
+
+    if ($ExpectTransitions -ge 0 -and $transitions -ne $ExpectTransitions) {
+        Write-Host "FAIL expected $ExpectTransitions transition(s)"
+        $failed = $true
+    }
+
+    if ($ExpectMedia -ge 0 -and $media -ne $ExpectMedia) {
+        Write-Host "FAIL expected $ExpectMedia media shape(s)"
         $failed = $true
     }
 } catch {

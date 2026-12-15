@@ -412,6 +412,13 @@ export function pathD(geom: Geom | null | undefined, w: number, h: number): Path
     case "ellipse":
     case "circle":
       return [{ d: ellipsePathD(w, h), closed: true }];
+    case "triangle":
+      // Isosceles triangle, apex at top centre — the same geometry as DrawingML's `triangle` preset.
+      return [{ d: `M ${n(w / 2)} 0 L ${n(w)} ${n(h)} L 0 ${n(h)} Z`, closed: true }];
+    case "rtTriangle":
+      return [{ d: `M 0 0 L ${n(w)} ${n(h)} L 0 ${n(h)} Z`, closed: true }];
+    case "diamond":
+      return [{ d: `M ${n(w / 2)} 0 L ${n(w)} ${n(h / 2)} L ${n(w / 2)} ${n(h)} L 0 ${n(h / 2)} Z`, closed: true }];
     case "roundRect": {
       const adj = geom && geom.kind === "preset" ? geom.adj?.[0] : undefined;
       const ratio = adj === undefined ? 0.16667 : adj / 100000;

@@ -255,7 +255,10 @@ function MediaPaint({
   const dh = (h * (1 - t - b)) / Math.max(1e-3, 1 - sT - sB);
   const dl = l * w - sL * dw;
   const dt = t * h - sT * dh;
-  const stretched = Boolean(rect) && (Math.abs(dl) > 0.01 || Math.abs(dt) > 0.01 || Math.abs(dw - w) > 0.01 || Math.abs(dh - h) > 0.01);
+  // A crop must take effect even when there is no explicit stretch rect: the image is larger than
+  // the frame and positioned so the cropped-away part falls outside it. (Export writes the same
+  // crop as a:srcRect, so the preview and the .pptx stay in step.)
+  const stretched = Math.abs(dl) > 0.01 || Math.abs(dt) > 0.01 || Math.abs(dw - w) > 0.01 || Math.abs(dh - h) > 0.01;
 
   return (
     <div className="el-media">
