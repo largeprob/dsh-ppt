@@ -4,7 +4,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SKILLS_DIR = join(HERE, "..", "resources", "skills");
+// Skills live in the repo/package root's skills/ directory: the same Agent Skills folder that other
+// platforms install from (README: "在其他 Agent 平台中使用（Agent Skills）").
+const SKILLS_DIR = join(HERE, "..", "skills");
 
 const APPENDIX = `
 
@@ -42,7 +44,7 @@ type BundledSkill = {
   directory: string;
 };
 
-/** Every `resources/skills/<folder>/SKILL.md` is one bundled skill; the folder name is only a locator. */
+/** Every root `skills/<folder>/SKILL.md` is one bundled skill; the folder name is only a locator. */
 async function discoverSkills(): Promise<BundledSkill[]> {
   if (!existsSync(SKILLS_DIR)) return [];
   const found: BundledSkill[] = [];

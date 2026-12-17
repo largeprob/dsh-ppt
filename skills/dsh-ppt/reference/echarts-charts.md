@@ -1,6 +1,6 @@
 # 浏览端图表：用 ECharts 画幻灯片图表
 
-> **图表一律用 ECharts。** 本插件不引入第二套图表库，也不接受「让 AI 画一张图当图片贴上去」的做法。
+> **图表一律用 ECharts。** 本技能不引入第二套图表库，也不接受「让 AI 画一张图当图片贴上去」的做法。
 > 配置写法、属性含义、可用图表类型，全部以 **ECharts 官方文档**为准：<https://echarts.apache.org/zh/index.html>
 > 遇到问题先查官网（配置项手册 / 示例 / API），再查本文件里的约定。
 
@@ -165,16 +165,16 @@
 不会带过去的：`tooltip`、`dataZoom`、`markPoint`/`visualMap`、渐变/阴影/3D、`borderRadius` 圆角柱。
 **原生图表的外观与 ECharts 不可能像素级一致**，排版细节交给 PowerPoint。
 
-**导出前先在浏览器里确认**：工作台选中图表块，右侧 `ChartInspector` 会按当前 series 类型给出可编辑项（数据表、标题、图例、坐标轴、数据标签、配色、饼图内径/雷达上限/仪表盘量程/漏斗排序、以及原始 JSON 兜底）。改完画布即时刷新，保存后再导出。
+**导出前先确认**：DSH 工作台里选中图表块，右侧 `ChartInspector` 会按当前 series 类型给出可编辑项（数据表、标题、图例、坐标轴、数据标签、配色、饼图内径/雷达上限/仪表盘量程/漏斗排序、以及原始 JSON 兜底），改完画布即时刷新，保存后再导出；其他平台没有 `ChartInspector`，直接在 deck JSON 里编辑该 chart layer 的 `option`（按 ECharts 官网写法，可先在 ECharts 官网在线示例里验证配置），再跑 `node <skill>/scripts/ppt.mjs check <creationId>`。
 
 ---
 
 ## 7. 排错顺序
 
-1. 工作台里图表显示「图表配置无效」：先看浏览器 Console 的 ECharts 报错。
+1. DSH 工作台里图表显示「图表配置无效」：先看浏览器 Console 的 ECharts 报错；其他平台按 ECharts 官网核对 `option`。
 2. 检查 `option` 是不是合法 JSON、`series[].type` 是否在支持列表里、`xAxis/yAxis` 是否与系列类型匹配（例如饼图不需要坐标轴）。
 3. 图表空白或字号极小：检查 frame 尺寸、`grid` 边距、字号是否按 1920 画布设置。
-4. 导出后 PPT 里没有图表或图表是空的：看导出结果的 `warnings`（类型不支持 / 没有数据点会写在这里）；`charts` 计数应等于图表块数量。报告缺陷时附上 `node scripts/verify-pptx.mjs <file>` 的输出。
+4. 导出后 PPT 里没有图表或图表是空的：看导出结果的 `warnings`（类型不支持 / 没有数据点会写在这里）；`charts` 计数应等于图表块数量。报告缺陷时如在仓库内可附上 `node scripts/verify-pptx.mjs <file>` 的输出（其他平台可跑 `ppt.mjs check <creationId>`）。
 5. **以上都解决不了，直接查 ECharts 官网**：
    - 配置项手册：<https://echarts.apache.org/zh/option.html>
    - 官方示例（可直接对照改）：<https://echarts.apache.org/examples/zh/index.html>

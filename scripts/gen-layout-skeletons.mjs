@@ -2,7 +2,7 @@
 /**
  * Generates the 排版 reference library as standalone 1920×1080 HTML skeletons.
  *
- * Output: resources/skills/dsh-ppt/tels/排版/html/
+ * Output: skills/dsh-ppt/tels/排版/
  *   01…15 (+09 A/B): HTML skeletons converted from the 16 reference images
  *   16…65: 50 new layouts (covers, agenda, grids, hero images, framed cards,
  *          surroundings, timelines, models, data and comparison pages)
@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const OUT = join(ROOT, "..", "resources", "skills", "dsh-ppt", "tels", "排版");
+const OUT = join(ROOT, "..", "skills", "dsh-ppt", "tels", "排版");
 
 const sanitize = (s) => s.replace(/[\\/:*?"<>|]/g, "-").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
 

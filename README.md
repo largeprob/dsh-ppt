@@ -7,6 +7,8 @@
 
 ## 安装
 
+### 在 DSH 中使用（插件）
+
 ```bash
 # 桌面版
 dsh plugin --profile desktop add dsh-ppt-plugin
@@ -14,6 +16,67 @@ dsh plugin --profile desktop add dsh-ppt-plugin
 # Web 版
 dsh plugin --profile web add dsh-ppt-plugin
 ```
+
+安装后右侧栏出现 **DSH-PPT** 入口，并自动注册 `dsh-ppt` 与 `screenshot-to-html` 两个 skill。
+
+### 在其他 Agent 平台中使用（Agent Skills）
+
+仓库根目录的 [`skills/`](skills) 是标准 [Agent Skills](https://agentskills.io) 目录（`skills/<name>/SKILL.md` + references/scripts/assets）；DSH 插件也从这里加载同一份 skill，其他 Agent 平台（Claude Code、Codex、Cursor、Gemini CLI、VS Code Copilot 等）可以安装同一套 skill：
+
+| Skill | 路径 | 用途 |
+|---|---|---|
+| `dsh-ppt` | [`skills/dsh-ppt`](skills/dsh-ppt) | PPT 创作总入口：自由设计（`screenshot-to-html` 出稿 → deck JSON）、套模板、原生图表、按需导出 `.pptx` |
+| `screenshot-to-html` | [`skills/screenshot-to-html`](skills/screenshot-to-html) | 把截图/设计稿复刻为高保真 HTML，自由模式用它先产出版式 |
+
+**方式一：skills CLI（推荐，一条命令）**
+
+```bash
+# 安装到当前项目（.agents/skills/，并按各平台同步 .claude/skills 等）
+npx skills add largeprob/dsh-ppt
+
+# 安装到用户级（全局）
+npx skills add largeprob/dsh-ppt --global
+
+# 只安装其中一个 skill
+npx skills add largeprob/dsh-ppt --skill dsh-ppt
+```
+
+`npx skills`（[vercel-labs/skills](https://github.com/vercel-labs/skills)）会自动识别 Claude Code、Codex、Cursor 等 50+ 平台并把 skill 放进平台读取的目录；不指定 `--skill` 时安装仓库里的全部 skill。
+
+**方式二：手动复制或软链**
+
+把 `skills/dsh-ppt` 与 `skills/screenshot-to-html` 两个文件夹放进所在平台的 skills 目录（以各平台当前文档为准）：
+
+- Claude Code：`~/.claude/skills/`（全局）或 `.claude/skills/`（项目）
+- Cursor：`~/.cursor/skills/`（全局）或 `.agents/skills/`（项目）
+- Codex：`~/.agents/skills/`（全局）或 `.agents/skills/`（项目；旧版也可能读 `~/.codex/skills/`）
+- 其他平台：通用目录 `.agents/skills/<skill-name>/SKILL.md`
+
+```powershell
+git clone https://github.com/largeprob/dsh-ppt.git
+# 例：链接到 Claude Code 的全局 skills 目录（Windows 用 Junction，不需要管理员）
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\dsh-ppt" -Target "<repo>\skills\dsh-ppt"
+New-Item -ItemType Junction -Path "$env:USERPROFILE\.claude\skills\screenshot-to-html" -Target "<repo>\skills\screenshot-to-html"
+```
+
+```bash
+# macOS / Linux：软链到 Claude Code 的全局 skills 目录
+ln -s <repo>/skills/dsh-ppt ~/.claude/skills/dsh-ppt
+ln -s <repo>/skills/screenshot-to-html ~/.claude/skills/screenshot-to-html
+```
+
+**导出 PPTX 需要的原生 CLI**：其他平台没有 DSH 插件宿主，skill 里的 `scripts/ppt.mjs` 会按 `--cli` → 环境变量 `DSH_PPT_CLI` / `PPTX2HTML_CLI` → 仓库或 npm 包的 `bundled-bin/<rid>/` → 全局/项目里的 `dsh-ppt-plugin` 包 → `PATH` 的顺序查找 `pptx2html`。因此：
+
+- 用上面的仓库 checkout + 软链安装：自动命中仓库里的 `bundled-bin/win-x64|osx-arm64/`，无需额外安装；
+- 只用 `npx skills add` 或复制安装：再装一次 CLI（不必启用插件）：
+
+```bash
+npm install -g dsh-ppt-plugin
+```
+
+Linux / Intel Mac 没有内置二进制：用 `ppt-to-ppt` 的 `PPTX2HTML.Cli` 自行构建后设置 `DSH_PPT_CLI` 或传 `--cli`。`node <skill>/scripts/ppt.mjs paths` / `cli` 可查看实际命中的 CLI、`modelDocs` 与 `effectsDir`。
+
+**怎么用**：安装后在支持 skill 的平台里直接描述需求（例如「用 dsh-ppt 做一份 10 页的新品发布会演示」；Codex 里可用 `$dsh-ppt` 显式调用）。工作流见 [`skills/dsh-ppt/SKILL.md`](skills/dsh-ppt/SKILL.md)，跨平台工作区助手与 CLI 用法见 [`skills/dsh-ppt/reference/cli.md`](skills/dsh-ppt/reference/cli.md)。在其他平台创建的创作使用与 DSH 插件相同的工作区布局（`<workspace>/.dsh-ppt/dirs.json` 与 `dsh-ppt-out/`），可以在 DSH 插件的工作台里打开预览/继续编辑。
 
 ---
 
@@ -141,12 +204,16 @@ dsh plugin --profile web add dsh-ppt-plugin
 
 ## Skill
 
-本插件内置两个 skill（安装后自动注册）：
+仓库根目录的 [`skills/`](skills) 是唯一的 skill 来源（Agent Skills 标准格式）：安装本 DSH 插件后自动注册下面两个 skill；其他平台的安装方式见上方「在其他 Agent 平台中使用（Agent Skills）」。
 
-| Skill | 用途 |
-|---|---|
-| `dsh-ppt` | PPT 创作总入口：A 自由设计（`screenshot-to-html` 出稿 → deck JSON）、B 套模板（读模板元信息 → 建创作 → 改 slides → 按需导出） |
-| `screenshot-to-html` | 把截图/设计稿复刻为高保真 HTML，自由模式用它先产出版式 |
+| Skill | 路径 | 用途 |
+|---|---|---|
+| `dsh-ppt` | [`skills/dsh-ppt`](skills/dsh-ppt) | PPT 创作总入口：A 自由设计（`screenshot-to-html` 出稿 → deck JSON）、B 套模板（读模板元信息 → 建创作 → 改 slides → 按需导出） |
+| `screenshot-to-html` | [`skills/screenshot-to-html`](skills/screenshot-to-html) | 把截图/设计稿复刻为高保真 HTML，自由模式用它先产出版式 |
+
+跨平台工作区助手 [`skills/dsh-ppt/scripts/ppt.mjs`](skills/dsh-ppt/scripts/ppt.mjs)（`paths` / `templates` / `import` / `create` / `freeform` / `export` / `check`）在 DSH 插件与其他平台都可用，与 `dsh_ppt_*` 工具共用同一份 `.dsh-ppt/dirs.json` 与 `dsh-ppt-out/` 布局；在 DSH 里可以直接用工具，也可以用脚本。
+
+`screenshot-to-html` 的截图/裁切脚本依赖 `playwright-core`（驱动本机 Chrome，不下载浏览器）与 `sharp`：在 `skills/screenshot-to-html/` 里执行一次 `npm install` 即可（DSH 插件里同理）。
 
 约束：**只修改 deck JSON，不打开/自动化 PowerPoint**；`.pptx` 只由导出流程生成。
 
@@ -159,6 +226,8 @@ dsh plugin --profile web add dsh-ppt-plugin
 - **图表导出为 PowerPoint 原生可编辑图表**：双击可「编辑数据」，可改图表类型/配色/标签。`bar`/`line`/`area`/`pie`/`doughnut`/`scatter`/`radar` 直连原生类型；`gauge` 用环形图、`funnel` 用条形图近似（导出 `warnings` 会说明）。原生图表外观与浏览器里的 ECharts 不会像素级一致。
 - 工作台选中图表块即可编辑：数据表、标题、图例、坐标轴、数据标签、配色、类型专属项，外加原始 JSON 兜底；「插入」页签可新建 7 种图表。
 - 导出依赖 `pptx2html` 可执行文件（内置 `bundled-bin/<rid>/`，也可配置 `cliPath` / `DSH_PPT_CLI`）；找不到时会明确报错。
+- 在其他 Agent 平台使用（无 DSH 插件宿主）：**没有工作台可视化预览/编辑**——自由模式用 `design/index.html` 验收，模板模式与最终效果导出 `.pptx` 后由人工打开查看（仍不要自动化 PowerPoint）；导入/导出/校验依赖 `pptx2html`，由仓库 `bundled-bin`、全局 `dsh-ppt-plugin` 或 `DSH_PPT_CLI` 提供；`scripts/ppt.mjs` 需要 Node ≥ 18。
+- 其他平台的 skill 与 DSH 插件共用 `<workspace>/.dsh-ppt/dirs.json` 与 `dsh-ppt-out/` 布局，所以跨平台创建的创作可以直接在 DSH 插件的工作台里打开预览/继续编辑。
 - 面板不会自动刷新外部文件改动：改完内容后重新进入创作或刷新标签页查看最新状态。
 - npm 安装的包支持 DSH 的「检查更新」（有新版本时提示升级）；Git 安装则要求 spec 固定到 40 位 commit 才会显示更新。
 
@@ -177,10 +246,13 @@ package.json         ← DSH 插件包（仓库根就是插件本体）
 admin/               面板 UI（React）与从 web 项目移植的完整工作台
 src/host             Host 插件：路由、工具、skill provider、store、CLI 调用、导出构建
 src/client           Client 插件：右侧栏 guide 标签、正文槽、标题槽
-resources            skills（dsh-ppt / screenshot-to-html）、tels 参考图（配色/排版）、效果目录、面板素材
+skills/              Agent Skills（插件与其他平台共用，唯一来源）：dsh-ppt（SKILL.md + reference/ + tels/ + scripts/ppt.mjs）、screenshot-to-html
+resources            效果目录（dbjson）与面板素材
 bundled-bin          内置 AIO CLI（win-x64 / osx-arm64）
 lib/                 构建产物（提交进仓库，安装即用）
 ```
+
+> 修改 skill 内容只改根目录 `skills/`（`src/host/skill.ts` 从这里读取，npm 包通过 `files: ["skills/**"]` 分发）；`scripts/gen-layout-skeletons.mjs` 也输出到 `skills/dsh-ppt/tels/排版/`。
 
 ```powershell
 cd <仓库>

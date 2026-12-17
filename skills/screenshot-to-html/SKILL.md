@@ -1,12 +1,6 @@
 ---
 name: screenshot-to-html
-description: >-
-  Replicate a UI screenshot/image/mockup into a high-fidelity, self-contained
-  HTML page. Faithful image-to-HTML / screenshot-to-code cloning that matches the
-  RENDERED result (not copied computed numbers) through a render -> screenshot ->
-  compare -> refine loop using the local Chrome. Use whenever the user gives an
-  image/screenshot/mockup/Figma export and wants HTML/CSS (plain or Tailwind), or
-  asks to "复刻 / 还原 / clone / recreate / turn this design into a webpage".
+description: Replicate a UI screenshot/image/mockup into a high-fidelity, self-contained HTML page. Faithful image-to-HTML / screenshot-to-code cloning that matches the RENDERED result (not copied computed numbers) through a render -> screenshot -> compare -> refine loop using the local Chrome. Use whenever the user gives an image/screenshot/mockup/Figma export and wants HTML/CSS (plain or Tailwind), or asks to "复刻 / 还原 / clone / recreate / turn this design into a webpage".
 ---
 
 # screenshot-to-html — Screenshot to High-Fidelity HTML
@@ -161,6 +155,10 @@ This skill is self-contained; for deeper choreography you may optionally also in
 the official GSAP skills (`npx skills add github.com/greensock/gsap-skills`) — not required.
 
 ## Scripts (paths relative to this skill directory)
+> Install the script deps once inside this skill directory: `npm install` (installs `playwright-core`
+> and `sharp` from `package.json`; no browser download — it drives your installed Google Chrome).
+> In DSH's plugin the scripts run the same way from `<plugin>/skills/screenshot-to-html`.
+
 **`scripts/shot.mjs`** — render a local HTML file with installed Google Chrome via
 `playwright-core` (no browser download); the render step of the loop.
 ```bash

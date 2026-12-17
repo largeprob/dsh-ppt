@@ -17,7 +17,7 @@
     "lib/client.js",
     "cordis.patch.yml",
     "bundled-bin/**",
-    "resources/skills/**",
+    "skills/**",
     "resources/dbjson/**",
     "locale/*.json",
     "icon.svg",
