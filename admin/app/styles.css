@@ -229,6 +229,25 @@
   container-type: inline-size;
 }
 
+/*
+ * The slide workspace is an editor, not a dashboard page. When it is open, give it the
+ * whole panel: the same shell that hosts "my creations / templates / settings" steps aside
+ * so the workspace has one header instead of two. The workspace' back action restores it.
+ */
+.aip:has(.dsh-ppt-workspace) {
+  padding: 0;
+  gap: 0;
+  background: var(--dsw-alias-bg-base, #f3f4f7);
+}
+
+.aip:has(.dsh-ppt-workspace) .aip-sidebar {
+  display: none;
+}
+
+.aip:has(.dsh-ppt-workspace) .aip-main {
+  overflow: hidden;
+}
+
 .aip-banner {
   position: relative;
   overflow: hidden;

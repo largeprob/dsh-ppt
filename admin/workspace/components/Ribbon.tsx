@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+
+import { Icon, type IconName } from "./Icon";
 import {
   resolveEffect,
   resolveParams,
@@ -11,8 +13,17 @@ import {
   type VisualEffect,
 } from "../lib/animations";
 import { CHART_KIND_LABEL, CHART_KINDS, type ChartKind } from "../lib/chart-option";
+import type { TextAlign, TextStyle } from "../lib/structure";
 
 export type RibbonTab = "file" | "home" | "insert" | "animation" | "visual" | "transition";
+
+export type TextFormatState = {
+  size: number;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  align: TextAlign;
+};
 
 const TABS: { id: RibbonTab; label: string }[] = [
   { id: "file", label: "文件" },
@@ -32,15 +43,30 @@ const TRIGGERS: { id: AnimationTrigger; label: string }[] = [
   { id: "afterPrevious", label: "上一动画之后" },
 ];
 
+const ALIGN_BUTTONS: { value: TextAlign; label: string; title: string }[] = [
+  { value: "l", label: "左", title: "文本左对齐" },
+  { value: "ctr", label: "中", title: "文本居中" },
+  { value: "r", label: "右", title: "文本右对齐" },
+  { value: "just", label: "两端", title: "文本两端对齐" },
+];
+
 function resolvedElement(props: Pick<Props, "catalog" | "elementEffect">) {
   return (
-    resolveEffect(props.catalog, props.elementEffect, "entrance") ?? { durationMs: 600, delayMs: 0, params: {} as EffectParams }
+    resolveEffect(props.catalog, props.elementEffect, "entrance") ?? {
+      durationMs: 600,
+      delayMs: 0,
+      params: {} as EffectParams,
+    }
   );
 }
 
 function resolvedSlide(props: Pick<Props, "catalog" | "slideEffect">) {
   return (
-    resolveEffect(props.catalog, props.slideEffect, "transition") ?? { durationMs: 600, delayMs: 0, params: {} as EffectParams }
+    resolveEffect(props.catalog, props.slideEffect, "transition") ?? {
+      durationMs: 600,
+      delayMs: 0,
+      params: {} as EffectParams,
+    }
   );
 }
 
@@ -95,9 +121,9 @@ type Props = {
   deckName: string;
   source?: string;
   missingMedia?: number;
+  pageCount?: number;
+  canvasLabel?: string;
   hasSelection: boolean;
-  saveState: "idle" | "saving" | "saved" | "error";
-  onImport: () => void;
   onSave: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -108,6 +134,8 @@ type Props = {
   onInsertVideo: () => void;
   onInsertShape: (shape: "rect" | "ellipse" | "line") => void;
   onInsertChart: (kind: ChartKind) => void;
+  textStyle?: TextFormatState | null;
+  onPatchTextStyle: (patch: Partial<TextStyle>) => void;
   elementEffect: ElementEffect | null;
   onElementEffect: (effect: ElementEffect | null) => void;
   onElementTiming: (patch: { durationMs?: number; delayMs?: number; trigger?: AnimationTrigger; order?: number }) => void;
@@ -123,22 +151,42 @@ type Props = {
   catalog: EffectCatalog;
   onApplyTransitionAll: () => void;
   onPreview: () => void;
-  onPresent: () => void;
 };
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, children, stacked }: { title: string; children: ReactNode; stacked?: boolean }) {
   return (
     <div className="rib-group">
-      <div className="rib-group-body">{children}</div>
+      <div className={`rib-group-body${stacked ? " is-column" : ""}`}>{children}</div>
       <div className="rib-group-title">{title}</div>
     </div>
   );
 }
 
-function Big({ glyph, label, icon, onClick, disabled, active }: { glyph: string; label: string; icon?: string; onClick: () => void; disabled?: boolean; active?: boolean }) {
+function Big({
+  icon,
+  label,
+  onClick,
+  disabled,
+  active,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+}) {
   return (
-    <button type="button" className="rib-big" onClick={onClick} disabled={disabled} data-active={active ? "true" : undefined} title={icon ?? label}>
-      <span className="rib-big-glyph">{glyph}</span>
+    <button
+      type="button"
+      className="rib-big"
+      onClick={onClick}
+      disabled={disabled}
+      data-active={active ? "true" : undefined}
+      title={label}
+    >
+      <span className="rib-big-glyph">
+        <Icon name={icon} size={18} />
+      </span>
       <span className="rib-big-label">{label}</span>
     </button>
   );
@@ -152,6 +200,84 @@ function Chip({ label, active, onClick, disabled }: { label: string; active: boo
   );
 }
 
+function TextTools({
+  format,
+  onPatch,
+}: {
+  format: TextFormatState;
+  onPatch: (patch: Partial<TextStyle>) => void;
+}) {
+  return (
+    <div className="rib-text-tools">
+      <label className="rib-field">
+        字号
+        <input
+          className="rib-num rib-size"
+          type="number"
+          min={1}
+          step={1}
+          value={Math.round(format.size)}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            if (Number.isFinite(next)) onPatch({ size: Math.max(1, next) });
+          }}
+        />
+      </label>
+      <div className="rib-toggle-row" role="group" aria-label="文字样式">
+        <button
+          type="button"
+          className="rib-toggle"
+          data-active={format.bold ? "true" : undefined}
+          aria-pressed={format.bold}
+          aria-label="粗体"
+          title="粗体"
+          onClick={() => onPatch({ bold: !format.bold || undefined })}
+        >
+          <b>B</b>
+        </button>
+        <button
+          type="button"
+          className="rib-toggle"
+          data-active={format.italic ? "true" : undefined}
+          aria-pressed={format.italic}
+          aria-label="斜体"
+          title="斜体"
+          onClick={() => onPatch({ italic: !format.italic || undefined })}
+        >
+          <i>I</i>
+        </button>
+        <button
+          type="button"
+          className="rib-toggle"
+          data-active={format.underline ? "true" : undefined}
+          aria-pressed={format.underline}
+          aria-label="下划线"
+          title="下划线"
+          onClick={() => onPatch({ underline: !format.underline || undefined })}
+        >
+          <u>U</u>
+        </button>
+      </div>
+      <div className="rib-toggle-row" role="group" aria-label="段落对齐">
+        {ALIGN_BUTTONS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            className="rib-toggle"
+            data-active={format.align === item.value ? "true" : undefined}
+            aria-pressed={format.align === item.value}
+            aria-label={item.title}
+            title={item.title}
+            onClick={() => onPatch({ align: item.value })}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function Ribbon(props: Props) {
   const { tab, onTabChange } = props;
   const selectedAnimation = props.elementEffect
@@ -161,15 +287,32 @@ export function Ribbon(props: Props) {
     ? (props.catalog.transitions.find((item) => item.id === props.slideEffect?.effect) ?? null)
     : null;
 
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const index = buttons.findIndex((button) => button === document.activeElement);
+    if (index < 0 || buttons.length === 0) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+    else if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = buttons.length - 1;
+    buttons[next]?.focus();
+    onTabChange(TABS[next]?.id ?? null);
+  };
+
   return (
     <div className="ribbon">
-      <div className="ribbon-tabs" role="tablist" aria-label="功能区">
+      <div className="ribbon-tabs" role="tablist" aria-label="功能区" onKeyDown={onTabKeyDown}>
         {TABS.map((item) => (
           <button
             key={item.id}
+            id={`rib-tab-${item.id}`}
             type="button"
             role="tab"
             aria-selected={tab === item.id}
+            aria-controls={tab === item.id ? "ribbon-panel" : undefined}
             className="rib-tab"
             data-active={tab === item.id ? "true" : undefined}
             onClick={() => onTabChange(tab === item.id ? null : item.id)}
@@ -177,63 +320,56 @@ export function Ribbon(props: Props) {
             {item.label}
           </button>
         ))}
-        <span className="ribbon-tabs-spacer" />
-        <span className="rib-save" data-state={props.saveState}>
-          {props.saveState === "saving" ? "保存中…" : props.saveState === "saved" ? "已保存" : props.saveState === "error" ? "保存失败" : ""}
-        </span>
-        <button type="button" className="rib-play" onClick={props.onPresent} title="从当前页放映 (F5)">
-          ▶ 放映
-        </button>
       </div>
 
       {tab ? (
-        <div className="ribbon-panel" role="tabpanel">
+        <div className="ribbon-panel" id="ribbon-panel" role="tabpanel" aria-labelledby={`rib-tab-${tab}`}>
           {tab === "file" ? (
             <>
-              <Group title="演示">
-                <Big glyph="⇪" label="导入" onClick={props.onImport} />
-                <div className="rib-stack">
-                  <button type="button" className="rib-btn" onClick={props.onSave}>
-                    保存
-                  </button>
-                  <button type="button" className="rib-btn" onClick={props.onPreview}>
-                    预览播放
-                  </button>
-                </div>
-              </Group>
-              
               <Group title="当前文件">
-                <div className="rib-info">
-                  <b>{props.deckName}</b>
-                  <span>
-                    来源：{SOURCE_LABEL[props.source ?? "pptx"] ?? props.source}。结构 JSON 是这份演示的源文件，
-                    导出后可再次导入渲染，不依赖原始 PPTX。
+                <div className="rib-file">
+                  <b title={props.deckName}>{props.deckName}</b>
+                  <span className="rib-file-meta">
+                    来源：{SOURCE_LABEL[props.source ?? "pptx"] ?? props.source}
+                    {props.pageCount ? ` · ${props.pageCount} 页` : ""}
+                    {props.canvasLabel ? ` · ${props.canvasLabel}` : ""}
                   </span>
-                  {props.missingMedia ? (
-                    <span style={{ color: "#a3491f" }}>该结构引用了 {props.missingMedia} 个包里没有的媒体文件。</span>
-                  ) : null}
                 </div>
               </Group>
+              <Group title="操作">
+                <Big icon="save" label="立即保存" onClick={props.onSave} />
+              </Group>
+              {props.missingMedia ? (
+                <Group title="提示">
+                  <span className="rib-warn-text">
+                    该结构引用了 {props.missingMedia} 个包里没有的媒体文件。
+                  </span>
+                </Group>
+              ) : null}
             </>
           ) : null}
 
           {tab === "home" ? (
             <>
               <Group title="对象">
-                <Big glyph="⧉" label="复制" onClick={props.onDuplicate} disabled={!props.hasSelection} />
-                <Big glyph="🗑" label="删除" onClick={props.onDelete} disabled={!props.hasSelection} />
+                <Big icon="copy" label="复制" onClick={props.onDuplicate} disabled={!props.hasSelection} />
+                <Big icon="trash" label="删除" onClick={props.onDelete} disabled={!props.hasSelection} />
               </Group>
               <Group title="图层">
-                <div className="rib-row">
-                  <button type="button" className="rib-btn" onClick={() => props.onLayer(1)} disabled={!props.hasSelection}>
-                    上移一层
-                  </button>
-                  <button type="button" className="rib-btn" onClick={() => props.onLayer(-1)} disabled={!props.hasSelection}>
-                    下移一层
-                  </button>
-                </div>
+                <Big
+                  icon="layers-up"
+                  label="上移一层"
+                  onClick={() => props.onLayer(1)}
+                  disabled={!props.hasSelection}
+                />
+                <Big
+                  icon="layers-down"
+                  label="下移一层"
+                  onClick={() => props.onLayer(-1)}
+                  disabled={!props.hasSelection}
+                />
               </Group>
-              <Group title="对齐">
+              <Group title="对齐" stacked>
                 <div className="rib-row">
                   <button type="button" className="rib-btn" onClick={() => props.onAlign("left")} disabled={!props.hasSelection}>
                     左对齐
@@ -257,21 +393,27 @@ export function Ribbon(props: Props) {
                   </button>
                 </div>
               </Group>
-              {!props.hasSelection ? <span className="rib-hint">先在画布上单击一个元素，再使用这里的操作。</span> : null}
+              <Group title="文字">
+                {props.textStyle ? (
+                  <TextTools format={props.textStyle} onPatch={props.onPatchTextStyle} />
+                ) : (
+                  <span className="rib-hint">选中文字块后修改字号、样式和对齐。</span>
+                )}
+              </Group>
             </>
           ) : null}
 
           {tab === "insert" ? (
             <>
               <Group title="文本">
-                <Big glyph="T" label="文本框" onClick={props.onInsertText} />
+                <Big icon="text" label="文本框" onClick={props.onInsertText} />
               </Group>
               <Group title="媒体">
-                <Big glyph="▣" label="图片" onClick={props.onInsertImage} />
-                <Big glyph="▶" label="视频" onClick={props.onInsertVideo} />
+                <Big icon="image" label="图片" onClick={props.onInsertImage} />
+                <Big icon="video" label="视频" onClick={props.onInsertVideo} />
               </Group>
               <Group title="图表">
-                <Big glyph="▤" label="图表" onClick={() => props.onInsertChart("bar")} />
+                <Big icon="chart" label="图表" onClick={() => props.onInsertChart("bar")} />
                 <div className="rib-row">
                   {CHART_KINDS.map((kind) => (
                     <button key={kind} type="button" className="rib-btn" onClick={() => props.onInsertChart(kind)}>
@@ -281,6 +423,7 @@ export function Ribbon(props: Props) {
                 </div>
               </Group>
               <Group title="形状">
+                <Big icon="shape" label="形状" onClick={() => props.onInsertShape("rect")} />
                 <div className="rib-row">
                   <button type="button" className="rib-btn" onClick={() => props.onInsertShape("rect")}>
                     矩形
@@ -356,7 +499,9 @@ export function Ribbon(props: Props) {
                       step={1}
                       disabled={!props.elementEffect}
                       value={props.elementEffect?.order ?? 1}
-                      onChange={(event) => props.onElementTiming({ order: Math.max(1, Math.round(Number(event.target.value) || 1)) })}
+                      onChange={(event) =>
+                        props.onElementTiming({ order: Math.max(1, Math.round(Number(event.target.value) || 1)) })
+                      }
                     />
                   </label>
                 </div>
@@ -382,7 +527,7 @@ export function Ribbon(props: Props) {
                 </div>
               </Group>
               <Group title="预览">
-                <Big glyph="▶" label="播放预览" onClick={props.onPreview} />
+                <Big icon="play" label="播放预览" onClick={props.onPreview} />
               </Group>
             </>
           ) : null}

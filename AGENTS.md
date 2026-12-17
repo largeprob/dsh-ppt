@@ -71,6 +71,11 @@ powershell -NoProfile -File scripts/smoke-pptx-open.ps1 -Path <导出的.pptx> -
 - `.preview/` 是开发用的可视预览脚手架（真实组件 + mock 接口，`npx tsdown --config .preview/tsdown.preview.ts` 后生成 `.preview/dist/app.js`，用无头 Chrome 打开 `.preview/app.html` 截图）；不参与打包，改 UI 时可用来先看效果。
 - 工作台（`admin/workspace/`）是 `web/app` 的移植：组件与 `lib/{structure,editor,animations,fonts}` 从 web 复制，`app.css` + `editor.css` 用前缀器作用域到 `.dsh-ppt-workspace`，**不要**直接 import web 的原始 CSS（含 `@import "tailwindcss"`）。
 - 顶栏与 ribbon 的产品化视觉在 `admin/workspace/chrome.css`（在 `editor.css` 之后引入，用更高特异性覆盖）；文件页的「导出结构包 / 导出模板」已从 Ribbon 移除。
+- 工作台是编辑界面，只在打开模板/创作时出现：`.aip:has(.dsh-ppt-workspace)` 会把 dashboard 的 `.aip-sidebar` 收起并去掉 `.aip` 的内边距，让工作台独占右侧面板。不要再叠加第二层导航；返回箭头恢复 dashboard。顶栏统一负责返回、标题、保存状态/重试和放映，Ribbon 默认关闭（`tab = null`），文件页只保留元信息和「立即保存」，不要恢复「导入」或重复「预览播放」。
+- 工作台 chrome 的中性色映射到宿主 `--dsw-alias-*`，强调色用 `var(--dsw-alias-brand-primary, #7a5cf6)`；幻灯片页本身保持白底，不要改图表默认色板或模板数据。工作台内不要新增装饰性渐变、半透明嵌套卡片或 Emoji 图标（统一用 `components/Icon.tsx`）。
+- 响应式以 `.aip-main` 的容器查询为准：`<=760px` 页面栏变抽屉、Inspector 变底部 sheet，`>=1200px` Inspector 作为右侧 dock；其余宽度 Inspector 为右侧浮层。窄宽（`<1200px`）Inspector 默认收起成标题条（选中元素后先不遮画布），点「展开」才显示字段；宽屏 dock 强制展开并隐藏「展开/收起」。`fit()` 用 `ResizeObserver` 监听 stage（border-box），并动态计算舞台留白，不要退回固定 96px 或只在 `window.resize` 时重算。
+- 工作台编辑有 700ms 防抖保存；离开工作台时卸载清理会把待保存的 deck 立即发出（不调用 setState）。不要把这段回退成只 `clearTimeout`，否则最后一次修改会静默丢失。
+- 工作台专用预览：`npx tsdown --config .preview/tsdown.workspace.ts` 后用无头 Chrome 打开 `.preview/workspace.html`，可加 `?select=1&expand=1&ribbon=home&theme=dark` 或 `?page=7&select=chart&expand=1` 检查 Inspector/Ribbon/主题；这是布局预览，不替代已安装插件的真机验证。
 - 工作台数据走 `template/structure`（GET 组装 index+pages，PUT 拆回 slides）、`template/media`（读写模板 `media/`）、`effects`（打包的 dbjson）。
 - `browse` 只列出工作区内的子目录（`workspace` + 相对 `path`，越界拒绝），供设置的「更改路径」模态框使用。
 - `cover` 返回首页 JSON（canvas + blocks + 引用图片的 data URL），面板用 DOM 渲染模板/创作的真实封面；不要改成嵌套 SVG。`page` 参数可选（1 基），模板工作台的页缩略图靠它逐页取。

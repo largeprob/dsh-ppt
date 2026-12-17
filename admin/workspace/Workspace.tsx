@@ -9,6 +9,7 @@ import { Inspector } from "./components/Inspector";
 import { Ribbon, type RibbonTab } from "./components/Ribbon";
 import { ContextMenu, type MenuItem } from "./components/ContextMenu";
 import { Presenter } from "./components/Presenter";
+import { Icon } from "./components/Icon";
 import { loadDeckFonts, type FontLoadState } from "./lib/fonts";
 import { setMediaWorkspace } from "./lib/structure";
 import {
@@ -17,6 +18,7 @@ import {
   kindLabel,
   pageLabel,
   paintObject,
+  resolveStyle,
   textLayer,
   videoLayer,
   type Block,
@@ -64,11 +66,16 @@ import {
 } from "./lib/animations";
 import { configureWorkspace, imageSize, loadEffects, loadStructure, saveStructure, uploadMedia, type UploadedMedia } from "./lib/api";
 
-/** Canvas breathing room around the page (px). Overflowing shapes stay visible inside it. */
-const STAGE_MARGIN = 96;
+/** Canvas breathing room around the page; capped on narrow panes so the slide stays usable. */
+const STAGE_MARGIN_MAX = 72;
+const STAGE_MARGIN_MIN = 16;
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 8;
 const SAVE_DELAY = 700;
+
+function stageMarginFor(width: number, height: number): number {
+  return Math.min(STAGE_MARGIN_MAX, Math.max(STAGE_MARGIN_MIN, Math.min(width, height) * 0.045));
+}
 
 function clampScale(value: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(value * 1000) / 1000));
@@ -132,6 +139,8 @@ function Thumbnail({
       type="button"
       className="thumb"
       data-current={current ? "true" : "false"}
+      aria-current={current ? "page" : undefined}
+      aria-label={`第 ${index + 1} 页：${pageLabel(page)}`}
       onClick={onPick}
       title={pageLabel(page)}
     >
@@ -200,13 +209,16 @@ export default function WorkspaceView({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [scale, setScale] = useState<number>(0.5);
+  const [stageMargin, setStageMargin] = useState<number>(STAGE_MARGIN_MAX);
   const [fontsState, setFontsState] = useState<FontLoadState | null>(null);
   const [ready, setReady] = useState(false);
-  const [tab, setTab] = useState<RibbonTab | null>("file");
+  const [tab, setTab] = useState<RibbonTab | null>(null);
   const [catalog, setCatalog] = useState<EffectCatalog>(() => fallbackCatalog());
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [menu, setMenu] = useState<{ x: number; y: number; blockId: string } | null>(null);
   const [presenting, setPresenting] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [inspectorCollapsed, setInspectorCollapsed] = useState(true);
 
   const deckId = template.id;
   const saveTimer = useRef<number | null>(null);
@@ -267,6 +279,8 @@ export default function WorkspaceView({
     };
   }, [meta]);
 
+  const persist = useCallback((target: Deck) => saveStructure(deckId, target), [deckId]);
+
   const flushSave = useCallback(() => {
     if (saveTimer.current !== null) {
       window.clearTimeout(saveTimer.current);
@@ -275,10 +289,10 @@ export default function WorkspaceView({
     const target = latestDeck.current;
     if (!target || !deckId) return;
     setSaveState("saving");
-    void saveStructure(deckId, target)
+    void persist(target)
       .then(() => setSaveState("saved"))
       .catch(() => setSaveState("error"));
-  }, [deckId]);
+  }, [deckId, persist]);
 
   const commitDeck = useCallback(
     (next: Deck) => {
@@ -290,19 +304,28 @@ export default function WorkspaceView({
         saveTimer.current = null;
         const target = latestDeck.current;
         if (!target) return;
-        void saveStructure(deckId, target)
+        void persist(target)
           .then(() => setSaveState("saved"))
           .catch(() => setSaveState("error"));
       }, SAVE_DELAY);
     },
-    [deckId],
+    [persist],
   );
 
   useEffect(
     () => () => {
-      if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+      if (saveTimer.current === null) return;
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      const target = latestDeck.current;
+      if (!target) return;
+      // Leaving the workspace must not silently drop the last debounced edit. This path
+      // deliberately avoids setState because the component is unmounting.
+      void persist(target).catch((error: unknown) => {
+        console.warn("dsh-ppt: failed to save the pending deck while leaving the workspace", error);
+      });
     },
-    [],
+    [persist],
   );
 
   const centerPage = useCallback(() => {
@@ -319,8 +342,10 @@ export default function WorkspaceView({
     const stage = stageRef.current;
     if (!stage || !deck) return;
     const rect = stage.getBoundingClientRect();
-    const availableW = Math.max(240, rect.width - STAGE_MARGIN * 2);
-    const availableH = Math.max(160, rect.height - STAGE_MARGIN * 2);
+    const margin = stageMarginFor(rect.width, rect.height);
+    setStageMargin(margin);
+    const availableW = Math.max(120, rect.width - margin * 2);
+    const availableH = Math.max(120, rect.height - margin * 2);
     const next = Math.min(availableW / deck.canvas.w, availableH / deck.canvas.h);
     setScale(clampScale(next));
     requestAnimationFrame(() => requestAnimationFrame(centerPage));
@@ -328,10 +353,20 @@ export default function WorkspaceView({
 
   useEffect(() => {
     if (!deck) return;
-    fit();
-    const onResize = () => fit();
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const stage = stageRef.current;
+    if (!stage) return;
+    const scheduleFit = () => fit();
+    scheduleFit();
+    // The right sidebar can be resized by dragging its divider, which does not fire a
+    // window resize. Watch the stage itself so the slide always fits its real width.
+    const observer = new ResizeObserver(scheduleFit);
+    // Border-box ignores scrollbar-induced content-box changes, preventing fit/scroll loops.
+    observer.observe(stage, { box: "border-box" });
+    window.addEventListener("resize", scheduleFit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleFit);
+    };
   }, [deck, fit]);
 
   const page = deck && deck.pages.length > 0 ? deck.pages[Math.min(current, deck.pages.length - 1)] : null;
@@ -343,6 +378,19 @@ export default function WorkspaceView({
     () => (page && selectedIndex >= 0 ? page.blocks[selectedIndex] : null),
     [page, selectedIndex],
   );
+  const selectedTextFormat = useMemo(() => {
+    if (!selectedBlock) return null;
+    const layer = textLayer(selectedBlock);
+    if (!layer) return null;
+    const style = resolveStyle(layer);
+    return {
+      size: style.size,
+      bold: style.bold,
+      italic: style.italic,
+      underline: Boolean(style.underline),
+      align: style.align,
+    };
+  }, [selectedBlock]);
 
   const goTo = useCallback(
     (index: number) => {
@@ -350,6 +398,7 @@ export default function WorkspaceView({
       setCurrent(Math.max(0, Math.min(deck.pages.length - 1, index)));
       setSelectedId(null);
       setEditingId(null);
+      setRailOpen(false);
       requestAnimationFrame(() => requestAnimationFrame(centerPage));
     },
     [deck, centerPage],
@@ -365,7 +414,7 @@ export default function WorkspaceView({
       const target = event.target;
       if (!(target instanceof Element)) return;
       if (target.closest(".slide-el")) return;
-      if (target.closest(".topbar, .ribbon, .rail, .inspector, .stage-foot, .ctx-menu, .presenter")) return;
+      if (target.closest(".topbar, .ribbon, .rail, .rail-scrim, .inspector, .stage-foot, .ctx-menu, .presenter")) return;
       setSelectedId(null);
     };
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -549,6 +598,7 @@ export default function WorkspaceView({
         setSelectedId(null);
         setMenu(null);
         setEditingId(null);
+        setRailOpen(false);
       } else if ((event.key === "Delete" || event.key === "Backspace") && selectedId) {
         event.preventDefault();
         if (deck) commitDeck(removeBlock(deck, current, selectedId));
@@ -603,9 +653,9 @@ export default function WorkspaceView({
 
   const pads = useMemo(() => {
     const cap = 700;
-    const grow = (amount: number) => Math.round(STAGE_MARGIN + Math.min(cap, Math.max(0, amount)) * scale);
+    const grow = (amount: number) => Math.round(stageMargin + Math.min(cap, Math.max(0, amount)) * scale);
     return { top: grow(spill.top), right: grow(spill.right), bottom: grow(spill.bottom), left: grow(spill.left) };
-  }, [spill, scale]);
+  }, [spill, scale, stageMargin]);
 
   /* ------------------------------- editing ------------------------------- */
 
@@ -873,21 +923,88 @@ export default function WorkspaceView({
     [commitDeck, current, deck, selectedId],
   );
 
+  const parentLabel = kind === "creation" ? "我的创作" : "我的模板";
+  const returnLabel = kind === "creation" ? "返回我的创作" : "返回我的模板";
+  const fontFailCount = fontsState?.failed.length ?? 0;
+  const footerHelp = [
+    "← → 翻页",
+    "双击文字编辑",
+    "右键元素操作",
+    "F5 放映",
+    "Ctrl+0 适应窗口",
+    visibleCount > 0 ? `本页 ${visibleCount} 个块：${kindCounts.map(([label, count]) => `${label}${count}`).join(" / ")}` : "",
+    meta && meta.fonts.length > 0
+      ? `字体 ${fontsState?.loaded ?? 0}/${meta.fonts.length}${fontFailCount > 0 ? `（缺失 ${fontFailCount}）` : ""}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="dsh-ppt-workspace">
     <div className="app">
       <header className="topbar">
-        <button type="button" className="ws-back" title="返回上一级" aria-label="返回上一级" onClick={onBack}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 5 8 12l7 7" />
-          </svg>
+        <button type="button" className="ws-back" title={returnLabel} aria-label={returnLabel} onClick={onBack}>
+          <Icon name="back" size={18} />
         </button>
-        <span className="topbar-name" title={meta?.name}>
-          {meta ? `${meta.name} · ${meta.slideCount} 页 · ${meta.width}×${meta.height}` : "加载中…"}
-        </span>
+        <div className="ws-crumb">
+          <span className="ws-parent">{parentLabel}</span>
+          <span className="ws-sep" aria-hidden="true">
+            /
+          </span>
+          <span className="topbar-name" title={meta?.name}>
+            {meta?.name ?? "加载中…"}
+          </span>
+        </div>
+        {meta ? (
+          <span className="ws-meta">
+            {meta.slideCount} 页 · {meta.width}×{meta.height}
+          </span>
+        ) : null}
         <span className="spacer" />
-        <button type="button" className="btn ghost" onClick={() => onBack()}>
-          导入 / 结构包
+        <button
+          type="button"
+          className="ws-rail-toggle"
+          aria-expanded={railOpen}
+          aria-controls="workspace-pages"
+          onClick={() => setRailOpen((open) => !open)}
+        >
+          <Icon name="pages" size={15} />
+          <span>页面</span>
+        </button>
+        {meta && (meta.missingMedia ?? 0) > 0 ? (
+          <span className="ws-warn" title={`有 ${meta.missingMedia} 个媒体文件不在结构包中`}>
+            <Icon name="warning" size={13} />
+            缺媒体 {meta.missingMedia}
+          </span>
+        ) : null}
+        {fontFailCount > 0 ? (
+          <span className="ws-warn" title={fontsState?.failed.join("、")}>
+            <Icon name="warning" size={13} />
+            字体缺失 {fontFailCount}
+          </span>
+        ) : null}
+        {saveState === "error" ? (
+          <button
+            type="button"
+            className="ws-save"
+            data-state="error"
+            onClick={flushSave}
+            title="重试保存"
+            aria-live="polite"
+          >
+            <span className="ws-save-dot" />
+            保存失败，重试
+          </button>
+        ) : saveState === "saving" || saveState === "saved" ? (
+          <span className="ws-save" data-state={saveState} role="status" aria-live="polite">
+            <span className="ws-save-dot" />
+            {saveState === "saving" ? "保存中…" : "已保存"}
+          </span>
+        ) : null}
+        <button type="button" className="ws-present" onClick={() => setPresenting(true)} title="从当前页放映 (F5)">
+          <Icon name="play" size={13} />
+          <span>放映</span>
         </button>
       </header>
 
@@ -898,10 +1015,12 @@ export default function WorkspaceView({
         deckName={meta?.name ?? "未命名"}
         source={meta?.source}
         missingMedia={meta?.missingMedia}
+        pageCount={meta?.slideCount}
+        canvasLabel={meta ? `${meta.width}×${meta.height}` : undefined}
         hasSelection={Boolean(selectedBlock)}
-        saveState={saveState}
-        onImport={() => onBack()}
         onSave={flushSave}
+        textStyle={selectedTextFormat}
+        onPatchTextStyle={onPatchTextStyle}
         onDuplicate={() => {
           if (!deck || !selectedId) return;
           const result = duplicateBlock(deck, current, selectedId);
@@ -937,7 +1056,6 @@ export default function WorkspaceView({
         catalog={catalog}
         onApplyTransitionAll={onApplyTransitionAll}
         onPreview={() => setPresenting(true)}
-        onPresent={() => setPresenting(true)}
       />
 
       <input
@@ -975,10 +1093,18 @@ export default function WorkspaceView({
       />
 
       <div className="body">
-        <aside className="rail" aria-label="页面列表">
+        <aside id="workspace-pages" className={`rail${railOpen ? " is-open" : ""}`} aria-label="页面列表">
           <div className="rail-head">
             <span>页面</span>
-            <span>{deck ? deck.pages.length : 0}</span>
+            <span className="rail-count">{deck ? deck.pages.length : "…"}</span>
+            <button
+              type="button"
+              className="rail-close"
+              aria-label="关闭页面列表"
+              onClick={() => setRailOpen(false)}
+            >
+              <Icon name="close" size={15} />
+            </button>
           </div>
           <div className="rail-list">
             {deck
@@ -993,57 +1119,137 @@ export default function WorkspaceView({
                     onPick={() => goTo(index)}
                   />
                 ))
-              : null}
+              : [0, 1, 2].map((item) => <div key={item} className="thumb-skeleton" aria-hidden="true" />)}
           </div>
         </aside>
+        {railOpen ? (
+          <button
+            type="button"
+            className="rail-scrim"
+            aria-label="关闭页面列表"
+            tabIndex={-1}
+            onClick={() => setRailOpen(false)}
+          />
+        ) : null}
 
         <div className="stage-wrap">
-          <div
-            className={`stage${panning ? " is-panning" : spaceHeld ? " is-pan-ready" : ""}`}
-            ref={stageRef}
-            onPointerDownCapture={onStagePointerDown}
-            onPointerMove={onStagePointerMove}
-            onPointerUp={endPan}
-            onPointerCancel={endPan}
-          >
-            {error ? (
-              <div className="stage-message">
-                <strong>无法打开这个演示文稿</strong>
-                <p>{error}</p>
-                <button type="button" className="btn primary" onClick={onBack}>
-                  返回模板列表
+          <div className="stage-main">
+            <div
+              className={`stage${panning ? " is-panning" : spaceHeld ? " is-pan-ready" : ""}`}
+              ref={stageRef}
+              onPointerDownCapture={onStagePointerDown}
+              onPointerMove={onStagePointerMove}
+              onPointerUp={endPan}
+              onPointerCancel={endPan}
+            >
+              {error ? (
+                <div className="stage-message">
+                  <strong>无法打开这个演示文稿</strong>
+                  <p>{error}</p>
+                  <button type="button" className="btn primary" onClick={onBack}>
+                    {returnLabel}
+                  </button>
+                </div>
+              ) : !ready || !deck ? (
+                <div className="stage-message">
+                  <span className="spinner" />
+                  <p>正在渲染页面…</p>
+                </div>
+              ) : !page ? (
+                <div className="stage-message">
+                  <strong>这份演示还没有页面</strong>
+                  <p>返回列表重新导入或创建一份演示。</p>
+                  <button type="button" className="btn primary" onClick={onBack}>
+                    {returnLabel}
+                  </button>
+                </div>
+              ) : (
+                <div className="canvas-wrap" style={{ padding: `${pads.top}px ${pads.right}px ${pads.bottom}px ${pads.left}px` }}>
+                  <div className="canvas" onPointerDown={() => setSelectedId(null)}>
+                    <SlideView
+                      deck={deck}
+                      page={page}
+                      pageIndex={current}
+                      width={deck.canvas.w * scale}
+                      deckId={deckId}
+                      selectedId={selectedId}
+                      interactive
+                      catalog={catalog}
+                      editingId={editingId}
+                      onSelect={selectBlock}
+                      onStartEdit={(block) => {
+                        setSelectedId(block.id);
+                        setEditingId(block.id);
+                      }}
+                      onContextMenu={onContextMenu}
+                      onCommitText={onCommitText}
+                      onCancelEdit={() => setEditingId(null)}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <footer className="stage-foot">
+              <div className="zoom">
+                <button type="button" onClick={() => zoomBy(1 / 1.1)} aria-label="缩小" title="缩小 (Ctrl -)">
+                  −
+                </button>
+                <span className="zoom-val">{Math.round(scale * 100)}%</span>
+                <button type="button" onClick={() => zoomBy(1.1)} aria-label="放大" title="放大 (Ctrl +)">
+                  +
                 </button>
               </div>
-            ) : !ready || !deck || !page ? (
-              <div className="stage-message">
-                <span className="spinner" />
-                <p>正在渲染页面…</p>
+              <button
+                type="button"
+                className="foot-btn"
+                onClick={() => {
+                  const stage = stageRef.current;
+                  if (!stage) {
+                    setScale(1);
+                    return;
+                  }
+                  const rect = stage.getBoundingClientRect();
+                  zoomTo(1, rect.left + rect.width / 2, rect.top + rect.height / 2);
+                }}
+                title="实际大小 (1:1)"
+              >
+                1:1
+              </button>
+              <button type="button" className="foot-btn" onClick={fit} title="适应窗口 (Ctrl 0)">
+                适应
+              </button>
+              <span className="spacer" />
+              <div className="page-nav" role="group" aria-label="页码导航">
+                <button
+                  type="button"
+                  className="foot-icon"
+                  onClick={() => goTo(current - 1)}
+                  disabled={current <= 0}
+                  aria-label="上一页"
+                  title="上一页 (←)"
+                >
+                  <Icon name="chevron-left" size={15} />
+                </button>
+                <span className="page-count">
+                  <b>{deck ? current + 1 : 0}</b> / {deck?.pages.length ?? 0}
+                </span>
+                <button
+                  type="button"
+                  className="foot-icon"
+                  onClick={() => goTo(current + 1)}
+                  disabled={!deck || current >= deck.pages.length - 1}
+                  aria-label="下一页"
+                  title="下一页 (→)"
+                >
+                  <Icon name="chevron-right" size={15} />
+                </button>
               </div>
-            ) : (
-              <div className="canvas-wrap" style={{ padding: `${pads.top}px ${pads.right}px ${pads.bottom}px ${pads.left}px` }}>
-                <div className="canvas" onPointerDown={() => setSelectedId(null)}>
-                  <SlideView
-                    deck={deck}
-                    page={page}
-                    pageIndex={current}
-                    width={deck.canvas.w * scale}
-                    deckId={deckId}
-                    selectedId={selectedId}
-                    interactive
-                    catalog={catalog}
-                    editingId={editingId}
-                    onSelect={selectBlock}
-                    onStartEdit={(block) => {
-                      setSelectedId(block.id);
-                      setEditingId(block.id);
-                    }}
-                    onContextMenu={onContextMenu}
-                    onCommitText={onCommitText}
-                    onCancelEdit={() => setEditingId(null)}
-                  />
-                </div>
-              </div>
-            )}
+              <span className="spacer" />
+              <span className="foot-icon foot-help" role="img" title={footerHelp} aria-label={footerHelp}>
+                <Icon name="help" size={15} />
+              </span>
+            </footer>
           </div>
 
           <Inspector
@@ -1051,60 +1257,13 @@ export default function WorkspaceView({
             pageIndex={current}
             index={selectedIndex}
             catalog={catalog}
+            collapsed={inspectorCollapsed}
+            onToggleCollapse={() => setInspectorCollapsed((collapsed) => !collapsed)}
             onPatch={onPatchBlock}
             onPatchTextStyle={onPatchTextStyle}
             onRemoveEffect={onRemoveEffect}
             onClear={() => setSelectedId(null)}
           />
-
-          <footer className="stage-foot">
-            <div className="zoom">
-              <button type="button" onClick={() => zoomBy(1 / 1.1)} title="缩小 (Ctrl -)">
-                −
-              </button>
-              <span className="zoom-val">{Math.round(scale * 100)}%</span>
-              <button type="button" onClick={() => zoomBy(1.1)} title="放大 (Ctrl +)">
-                +
-              </button>
-            </div>
-            <button
-              type="button"
-              className="btn ghost"
-              style={{ height: 24 }}
-              onClick={() => {
-                const stage = stageRef.current;
-                if (!stage) {
-                  setScale(1);
-                  return;
-                }
-                const rect = stage.getBoundingClientRect();
-                zoomTo(1, rect.left + rect.width / 2, rect.top + rect.height / 2);
-              }}
-              title="实际大小 (1:1)"
-            >
-              1:1
-            </button>
-            <button type="button" className="btn ghost" style={{ height: 24 }} onClick={fit} title="适应窗口 (Ctrl 0)">
-              适应
-            </button>
-            <span className="spacer" />
-            <span>
-              第 <b>{deck ? current + 1 : 0}</b> / {deck?.pages.length ?? 0} 页
-            </span>
-            <span>·</span>
-            <span>{visibleCount} 个块</span>
-            {kindCounts.length > 0 ? (
-              <span>· {kindCounts.map(([label, count]) => `${label}${count}`).join(" / ")}</span>
-            ) : null}
-            <span className="spacer" />
-            {meta && meta.fonts.length > 0 ? (
-              <span>
-                字体 {fontsState?.loaded ?? 0}/{meta.fonts.length}
-                {fontsState && fontsState.failed.length > 0 ? `（回退 ${fontsState.failed.length}）` : ""}
-              </span>
-            ) : null}
-            <span>← → 翻页 · 双击文字编辑 · 右键元素操作 · F5 放映</span>
-          </footer>
         </div>
       </div>
 

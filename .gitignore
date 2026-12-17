@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 .npm-cache/
 temp/
 *.log
@@ -8,3 +8,4 @@ temp/
 
 # 构建/调试产物
 *.pdb
+.preview/dist/workspace.js

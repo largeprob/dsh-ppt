@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>workspace preview</title>
+    <link rel="stylesheet" href="../admin/workspace/workspace.css" />
+    <link rel="stylesheet" href="../admin/workspace/editor.css" />
+    <link rel="stylesheet" href="../admin/workspace/chrome.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #e9e7f2;
+      }
+      #shell {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        container-type: inline-size;
+        background: #fff;
+      }
+      #root {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="shell"><div id="root"></div></div>
+    <script src="./dist/workspace.js"></script>
+  </body>
+</html>

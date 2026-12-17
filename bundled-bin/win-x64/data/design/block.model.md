@@ -41,7 +41,7 @@
 | `paint` | [`paint`](paint.model.md) | ✓ | 描边颜色/渐变。 |
 | `w` | number | ✓ | 线宽（px）。 |
 | `dash` | [`dash`](#dash) |  | 虚线样式：预设名（对应 a:prstDash@val）或自定义 dash 数组（单位 = 线宽的倍数，对应 a:custDash）。 |
-| `cap` | `flat` \| `round` \| `square` |  | 线帽（a:ln@cap）。缺省 flat。 |
+| `cap` | `flat` \| `round` \| `square` |  | 线帽，对应 a:ln@cap。**导出到 OOXML 时要换名**：`flat`→`flat`、`round`→`rnd`、`square`→`sq`（DrawingML 的 ST_LineCap 是 rnd/sq/flat，直接写 round 会让 PowerPoint 报文件损坏）。缺省 flat。 |
 | `join` | `miter` \| `round` \| `bevel` |  | 拐角（a:ln 的 miter/round/bevel）。缺省 miter。 |
 | `miterLimit` | number |  | 斜接上限，仅 join=miter 时有意义。 |
 | `head` | [`arrowEnd`](#arrowend) |  | 起点箭头（a:ln/headEnd）。 |
