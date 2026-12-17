@@ -1,0 +1,53 @@
+name: Update npm download badges
+
+# Regenerates the two SVGs served from the `npm-downloads` branch (README badges) once a day.
+# The badges count npm + npmmirror downloads; see scripts/gen-download-badges.mjs.
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: npm-downloads
+  cancel-in-progress: false
+
+jobs:
+  badges:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate badge SVGs
+        run: node scripts/gen-download-badges.mjs --out badge-out
+
+      - name: Publish to the npm-downloads branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout --orphan npm-downloads
+          git rm -rf --cached . >/dev/null
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name badge-out -exec rm -rf {} +
+
+          mkdir -p assets
+          cp badge-out/assets/*.svg assets/
+          cp badge-out/downloads.json badge-out/README.md .
+          rm -rf badge-out
+
+          git add -A
+          if git diff --cached --quiet; then
+            echo "badges are already up to date"
+            exit 0
+          fi
+          git commit -m "chore: update npm download badges"
+          git push --force origin npm-downloads
