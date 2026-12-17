@@ -1,6 +1,6 @@
 # DSH-PPT
 
-[![npm](https://img.shields.io/npm/v/dsh-ppt-plugin)](https://www.npmjs.com/package/dsh-ppt-plugin) [![downloads](https://raw.githubusercontent.com/largeprob/dsh-ppt/npm-downloads/assets/dsh-ppt-plugin-downloads.svg)](https://www.npmjs.com/package/dsh-ppt-plugin) [![total downloads](https://raw.githubusercontent.com/largeprob/dsh-ppt/npm-downloads/assets/dsh-ppt-plugin-total-downloads.svg)](https://www.npmjs.com/package/dsh-ppt-plugin)
+[![npm](https://img.shields.io/npm/v/dsh-ppt-plugin)](https://www.npmjs.com/package/dsh-ppt-plugin) [![downloads](https://raw.githubusercontent.com/largeprob/dsh-ppt/main/docs/images/badges/dsh-ppt-plugin-downloads.svg)](https://www.npmjs.com/package/dsh-ppt-plugin) [![total downloads](https://raw.githubusercontent.com/largeprob/dsh-ppt/main/docs/images/badges/dsh-ppt-plugin-total-downloads.svg)](https://www.npmjs.com/package/dsh-ppt-plugin)
 
 ## 理念：从确定性出发
 从散乱的资料得到确定性的PPT创作结果

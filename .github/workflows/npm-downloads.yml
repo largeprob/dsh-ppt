@@ -1,7 +1,8 @@
 name: Update npm download badges
 
-# Regenerates the two SVGs served from the `npm-downloads` branch (README badges) once a day.
-# The badges count npm + npmmirror downloads; see scripts/gen-download-badges.mjs.
+# Regenerates docs/images/badges/*.svg from npm + npmmirror download stats and commits them to main
+# when they change. Committing to main (rather than a separate branch) avoids GitHub's "Compare &
+# pull request" banner for recently pushed non-default branches.
 on:
   schedule:
     - cron: "23 3 * * *"
@@ -26,28 +27,27 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Generate badge SVGs
-        run: node scripts/gen-download-badges.mjs --out badge-out
+      - name: Generate badges
+        run: node scripts/gen-download-badges.mjs
 
-      - name: Publish to the npm-downloads branch
+      - name: Commit and push when the numbers changed
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git checkout --orphan npm-downloads
-          git rm -rf --cached . >/dev/null
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name badge-out -exec rm -rf {} +
-
-          mkdir -p assets
-          cp badge-out/assets/*.svg assets/
-          cp badge-out/downloads.json badge-out/README.md .
-          rm -rf badge-out
-
-          git add -A
+          git add docs/images/badges
           if git diff --cached --quiet; then
-            echo "badges are already up to date"
+            echo "badges are up to date"
             exit 0
           fi
           git commit -m "chore: update npm download badges"
-          git push --force origin npm-downloads
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt); rebasing on origin/main"
+            sleep 5
+            git pull --rebase origin main
+          done
+          echo "could not push the badge update" >&2
+          exit 1

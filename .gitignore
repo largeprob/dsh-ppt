@@ -9,4 +9,3 @@ temp/
 # 构建/调试产物
 *.pdb
 .preview/dist/workspace.js
-badge-out/

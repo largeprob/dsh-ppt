@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Generates the npm download badges that the README points at. The two SVGs are served from the
-// repository's `npm-downloads` branch (not from main), so they can be refreshed every day without
-// touching the release history. .github/workflows/npm-downloads.yml runs this script on a schedule
-// and force-pushes the result to that branch.
+// Generates the npm download badges that the README points at. The two SVGs are committed on main
+// under docs/images/badges/ and refreshed by .github/workflows/npm-downloads.yml on a schedule, so
+// the download numbers stay current without a separate branch (a non-default branch makes GitHub
+// show its "Compare & pull request" banner on every push).
 //
-// Local run (writes into ./badge-out, which is gitignored):
-//   node scripts/gen-download-badges.mjs --out badge-out
+// Local run (updates docs/images/badges in place):
+//   node scripts/gen-download-badges.mjs
+//   node scripts/gen-download-badges.mjs --out some-dir
 //
 // The monthly value counts downloads from both the npm registry and the npmmirror mirror (the
 // registry most users in China hit); the total value is all-time, from the first publish.
@@ -16,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const outIndex = args.indexOf("--out");
-const OUT = outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1] : join(ROOT, "badge-out");
+const OUT = outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1] : join(ROOT, "docs", "images", "badges");
 
 const pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8")).name;
 
@@ -94,9 +95,9 @@ total.downloads = total.npm + total.npmmirror;
 const monthStart = [npmMonth.start, mirrorMonth.start].filter(Boolean).sort()[0] ?? "";
 const monthEnd = [npmMonth.end, mirrorMonth.end].filter(Boolean).sort().at(-1) ?? "";
 
-await mkdir(join(OUT, "assets"), { recursive: true });
+await mkdir(OUT, { recursive: true });
 await writeFile(
-  join(OUT, "assets", `${pkg}-downloads.svg`),
+  join(OUT, `${pkg}-downloads.svg`),
   badge({
     label: "downloads",
     value: `${format(monthly.total)}/month`,
@@ -105,7 +106,7 @@ await writeFile(
   }),
 );
 await writeFile(
-  join(OUT, "assets", `${pkg}-total-downloads.svg`),
+  join(OUT, `${pkg}-total-downloads.svg`),
   badge({
     label: "total downloads",
     value: format(total.downloads),
@@ -126,13 +127,6 @@ await writeFile(
     null,
     2,
   ) + "\n",
-);
-await writeFile(
-  join(OUT, "README.md"),
-  "# npm-downloads\n\n" +
-    "This orphan branch is written by `scripts/gen-download-badges.mjs` from the `main` branch\n" +
-    "(`.github/workflows/npm-downloads.yml`, daily). It only serves the download badges and\n" +
-    "`downloads.json` for the README; do not edit it by hand.\n",
 );
 console.log(`wrote ${pkg} badges to ${OUT}`);
 console.log(`monthly: ${format(monthly.total)} (npm ${format(monthly.npm)} + npmmirror ${format(monthly.npmmirror)}); total: ${format(total.downloads)} since ${since}`);
