@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "package": "dsh-ppt-plugin",
-  "generatedAt": "2026-12-24T10:43:20.228Z",
+  "generatedAt": "2026-12-25T10:51:12.955Z",
   "monthly": {
-    "npm": 1872,
-    "npmmirror": 181,
-    "total": 2053,
-    "start": "2026-11-23",
-    "end": "2026-12-23"
+    "npm": 1889,
+    "npmmirror": 183,
+    "total": 2072,
+    "start": "2026-11-25",
+    "end": "2026-12-24"
   },
   "total": {
-    "npm": 1872,
-    "npmmirror": 181,
-    "downloads": 2053,
+    "npm": 1889,
+    "npmmirror": 185,
+    "downloads": 2074,
     "since": "2026-12-13"
   }
 }
